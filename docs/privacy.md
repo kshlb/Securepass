@@ -102,7 +102,7 @@ the vault, or sent to HIBP.
 ## Encrypted phone handoff
 
 Helpdesk handoff is available only after generating a password. SecurePass
-creates an 8-character code with approximately 40 bits of randomness and uses
+creates a 4-digit PIN with 10,000 possible values and uses
 PBKDF2-SHA-256 with a random 16-byte salt and 210,000 iterations to derive a
 non-exportable AES-256-GCM key. The generated password, service name, optional
 username, and five-minute expiry are encrypted with a fresh 12-byte
@@ -119,7 +119,17 @@ recipient may explicitly copy or share the credential. SecurePass cannot
 silently save a password for another website because browser password managers
 associate credentials with the website currently being visited.
 
+The recipient may instead choose **Save in SecurePass**. The decrypted
+credential stays only in JavaScript memory while the recipient creates or
+opens a local profile. SecurePass persists it only after the separate encrypted
+vault is activated or unlocked. The resulting entry is encrypted and stored
+locally under that profile; it does not sync to another browser or device.
+
 This is a short-lived encrypted transfer, not a server-enforced one-time secret.
+The four-digit PIN is easier to communicate but is materially less resistant
+to offline guessing than the previous eight-character code. Use it only for an
+in-person five-minute handoff, keep the PIN separate from the QR/link, and
+create a new handoff if that separation may have been lost.
 Someone who obtains both the encrypted QR/link and handoff code can decrypt it,
 and screenshots, carrier metadata, device malware, clipboard tools, and
 recipient actions remain outside SecurePass's control.

@@ -1,8 +1,8 @@
 export const HANDOFF_EXPIRY_MS = 5 * 60 * 1000;
 export const HANDOFF_KDF_ITERATIONS = 210_000;
 
-const VERSION = 1;
-const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const VERSION = 2;
+const CODE_ALPHABET = '0123456789';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -19,13 +19,15 @@ function randomIndex(max, cryptoImpl) {
 }
 
 function createTransferCode(cryptoImpl) {
-  const value = Array.from({ length: 8 }, () => CODE_ALPHABET[randomIndex(CODE_ALPHABET.length, cryptoImpl)]).join('');
-  return `${value.slice(0, 4)}-${value.slice(4)}`;
+  return Array.from(
+    { length: 4 },
+    () => CODE_ALPHABET[randomIndex(CODE_ALPHABET.length, cryptoImpl)]
+  ).join('');
 }
 
 function normalizeCode(value) {
-  const code = String(value || '').toUpperCase().replace(/[^A-Z2-9]/gu, '');
-  if (code.length !== 8 || [...code].some((character) => !CODE_ALPHABET.includes(character))) {
+  const code = String(value || '').replace(/\D/gu, '');
+  if (code.length !== 4) {
     throw new Error('handoff-code-invalid');
   }
   return code;

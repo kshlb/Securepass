@@ -41,6 +41,8 @@ const elements = {
   list: $('#vault-entry-list'),
   empty: $('#vault-empty'),
   error: $('#vault-error'),
+  importNotice: $('#vault-import-notice'),
+  importCopy: $('#vault-import-copy'),
   confirmDialog: $('#vault-confirm-dialog'),
   confirmTitle: $('#vault-confirm-title'),
   confirmCopy: $('#vault-confirm-copy'),
@@ -52,6 +54,7 @@ let vaultEntries = [];
 let vaultUnlocked = false;
 let autoLockTimer = null;
 let pendingConfirmation = null;
+let pendingImportedEntry = null;
 const revealTimers = new Set();
 
 function setText(element, value) {
@@ -303,6 +306,23 @@ async function refreshVault(showToast) {
   }
 }
 
+function showPendingImport(message) {
+  elements.importNotice.hidden = !pendingImportedEntry;
+  if (pendingImportedEntry) setText(elements.importCopy, message);
+}
+
+async function savePendingImport(showToast) {
+  if (!pendingImportedEntry || !currentUserId) return false;
+  const status = await getVaultStatus(options());
+  if (!status.unlocked) return false;
+  await addVaultEntry(pendingImportedEntry, options());
+  pendingImportedEntry = null;
+  showPendingImport('');
+  await refreshVault(showToast);
+  showToast('Received password saved in the encrypted vault. You can edit it at any time.');
+  return true;
+}
+
 export function initVaultUI({ showToast }) {
   elements.activationToggle.addEventListener('click', () => {
     elements.activationForm.hidden = false;
@@ -333,8 +353,11 @@ export function initVaultUI({ showToast }) {
       await activateVault(password, options());
       elements.activationForm.reset();
       elements.activationToggle.hidden = false;
-      await refreshVault(showToast);
-      showToast('Encrypted local vault activated.');
+      const imported = await savePendingImport(showToast);
+      if (!imported) {
+        await refreshVault(showToast);
+        showToast('Encrypted local vault activated.');
+      }
     } catch (activationError) {
       setText(error, vaultErrorMessage(activationError));
     } finally {
@@ -352,8 +375,11 @@ export function initVaultUI({ showToast }) {
     try {
       await unlockVault($('#vault-unlock-password').value, options());
       elements.unlockForm.reset();
-      await refreshVault(showToast);
-      showToast('Vault unlocked locally.');
+      const imported = await savePendingImport(showToast);
+      if (!imported) {
+        await refreshVault(showToast);
+        showToast('Vault unlocked locally.');
+      }
     } catch (unlockError) {
       setText(error, vaultErrorMessage(unlockError));
     } finally {
@@ -449,11 +475,38 @@ export function initVaultUI({ showToast }) {
       clearTimeout(autoLockTimer);
       lockVault();
       currentUserId = session?.user?.id || null;
+      if (!currentUserId) pendingImportedEntry = null;
       vaultEntries = [];
       vaultUnlocked = false;
       elements.search.value = '';
       resetEntryForm();
+      showPendingImport('Activate or unlock the vault. The received credential will then be encrypted and saved automatically.');
       await refreshVault(showToast);
+    },
+    async importCredential(entry) {
+      if (!currentUserId) throw new Error('not-authenticated');
+      pendingImportedEntry = Object.freeze({
+        service: String(entry?.service || 'Account'),
+        username: String(entry?.username || ''),
+        website: String(entry?.website || ''),
+        password: String(entry?.password || ''),
+        notes: String(entry?.notes || '')
+      });
+      await refreshVault(showToast);
+      const status = await getVaultStatus(options());
+      if (status.unlocked) {
+        await savePendingImport(showToast);
+        return;
+      }
+      if (!status.activated) {
+        showPendingImport('Create a vault password below. The received credential will be encrypted and saved automatically.');
+        elements.activationForm.hidden = false;
+        elements.activationToggle.hidden = true;
+        $('#vault-new-password').focus();
+        return;
+      }
+      showPendingImport('Unlock your vault below. The received credential will be encrypted and saved automatically.');
+      $('#vault-unlock-password').focus();
     }
   };
 }

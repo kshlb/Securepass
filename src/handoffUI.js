@@ -88,7 +88,7 @@ export function initCredentialHandoffUI({ showToast, getGeneratedPassword }) {
     countdownTimer = null;
     activeHandoff = null;
     elements.output.hidden = true;
-    setText(elements.code, '••••-••••');
+    setText(elements.code, '••••');
     setText(elements.countdown, '05:00');
     elements.preview.removeAttribute('href');
     clearCanvas();
@@ -177,7 +177,7 @@ export function initCredentialHandoffUI({ showToast, getGeneratedPassword }) {
   });
 }
 
-export function initCredentialHandoffReceiver() {
+export function initCredentialHandoffReceiver({ onSaveRequested } = {}) {
   const elements = {
     view: $('#handoff-receiver'),
     form: $('#handoff-receiver-form'),
@@ -189,6 +189,7 @@ export function initCredentialHandoffReceiver() {
     password: $('#handoff-password-value'),
     reveal: $('#handoff-password-reveal'),
     copy: $('#handoff-copy-password'),
+    save: $('#handoff-save-securepass'),
     share: $('#handoff-share-password'),
     clear: $('#handoff-clear-received'),
     status: $('#handoff-receiver-status'),
@@ -216,8 +217,7 @@ export function initCredentialHandoffReceiver() {
   }
 
   elements.code.addEventListener('input', () => {
-    const compact = elements.code.value.toUpperCase().replace(/[^A-Z2-9]/gu, '').slice(0, 8);
-    elements.code.value = compact.length > 4 ? `${compact.slice(0, 4)}-${compact.slice(4)}` : compact;
+    elements.code.value = elements.code.value.replace(/\D/gu, '').slice(0, 4);
   });
 
   elements.form.addEventListener('submit', async (event) => {
@@ -266,6 +266,22 @@ export function initCredentialHandoffReceiver() {
       setText(elements.status, 'Password copied. Open the correct service and save it with your phone’s password manager.');
     } catch {
       setText(elements.status, 'Clipboard access is unavailable. Reveal and copy the password manually.');
+    }
+  });
+
+  elements.save.addEventListener('click', async () => {
+    if (!receivedCredential || typeof onSaveRequested !== 'function') return;
+    elements.save.disabled = true;
+    setText(elements.status, 'Opening your local SecurePass profile…');
+    try {
+      await onSaveRequested(Object.freeze({
+        service: receivedCredential.service,
+        username: receivedCredential.username,
+        password: receivedCredential.password
+      }));
+    } catch {
+      setText(elements.status, 'SecurePass could not open the local save flow. The credential remains available on this page.');
+      elements.save.disabled = false;
     }
   });
 

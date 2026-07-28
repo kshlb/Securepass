@@ -37,7 +37,7 @@ const elements = {
 const authElements = {
   view: $('#auth-view'), app: $('#app-shell'), loginForm: $('#login-panel'), signupForm: $('#signup-panel'),
   loginError: $('#login-error'), signupError: $('#signup-error'), accountName: $('#account-name'), accountEmail: $('#account-email'),
-  accountAvatar: $('#account-avatar'), signOut: $('#sign-out')
+  accountAvatar: $('#account-avatar'), signOut: $('#sign-out'), handoffNotice: $('#handoff-auth-notice')
 };
 
 const CUSTOM_POLICY_KEY = 'securepass-custom-policy-v1';
@@ -47,6 +47,7 @@ let autoClearTimer = null;
 let toastTimer = null;
 let historyRecords = [];
 let selectedBatchFiles = [];
+let pendingHandoffVaultEntry = null;
 
 function activateWorkspace(panelName, scroll = true) {
   document.querySelectorAll('[data-workspace-panel]').forEach((panel) => {
@@ -94,7 +95,7 @@ const handoffUI = initCredentialHandoffUI({
   showToast,
   getGeneratedPassword: () => $('#generated-password').value
 });
-const handoffReceiver = initCredentialHandoffReceiver();
+const handoffReceiver = initCredentialHandoffReceiver({ onSaveRequested: beginHandoffVaultSave });
 
 function analysisIdentity() {
   return { firstName: $('#adu-first-name').value, lastName: $('#adu-last-name').value };
@@ -164,6 +165,39 @@ async function applySession(session) {
   setText(authElements.accountEmail, user.email || '');
   setText(authElements.accountAvatar, displayName.slice(0, 1).toUpperCase());
   await Promise.all([refreshHistory(), vaultUI.applySession(session)]);
+  if (pendingHandoffVaultEntry) {
+    const credential = pendingHandoffVaultEntry;
+    authElements.handoffNotice.hidden = true;
+    activateWorkspace('vault', false);
+    try {
+      await vaultUI.importCredential(credential);
+      pendingHandoffVaultEntry = null;
+    } catch {
+      pendingHandoffVaultEntry = credential;
+      showToast('The received password is still in memory, but the vault save flow could not be opened.');
+    }
+  }
+}
+
+async function beginHandoffVaultSave(credential) {
+  pendingHandoffVaultEntry = Object.freeze({
+    service: String(credential.service || 'Account'),
+    username: String(credential.username || ''),
+    website: '',
+    password: String(credential.password || ''),
+    notes: 'Received through an encrypted SecurePass handoff.'
+  });
+  $('#handoff-receiver').hidden = true;
+  const session = await getSession();
+  if (session?.user) {
+    await applySession(session);
+    return;
+  }
+  authElements.app.hidden = true;
+  authElements.view.hidden = false;
+  authElements.handoffNotice.hidden = false;
+  setAuthMode('signup');
+  $('#signup-name').focus();
 }
 
 async function initializeAuth() {

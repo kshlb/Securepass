@@ -83,7 +83,7 @@ validator or generator exclusion check. They never enter history, reports, the
 vault, or the handoff payload.
 
 A generated password can be wrapped in a five-minute handoff. The browser
-creates an 8-character code, random salt, AES-GCM initialization vector, and
+creates a 4-digit PIN, random salt, AES-GCM initialization vector, and
 encrypted payload. The QR code receives only an HTTPS URL whose fragment
 contains the ciphertext. URL fragments are not included in normal HTTP
 requests. The separate code must be communicated verbally or through another
@@ -93,3 +93,10 @@ The phone loads the public SecurePass application, derives the key locally,
 decrypts the payload, removes the fragment from its address bar, and clears the
 credential when the embedded expiry is reached. There is no server-side
 handoff record and therefore no server-enforced one-time-use guarantee.
+
+The receiver may optionally route the decrypted credential into SecurePass's
+local profile and vault flow. The pending entry stays in JavaScript memory
+during local sign-up or login. It is persisted only after the recipient
+activates or unlocks the AES-256-GCM vault, at which point the vault module
+encrypts and stores it under that local profile. The standard vault edit action
+supports later password replacement.

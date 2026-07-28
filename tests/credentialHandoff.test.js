@@ -22,6 +22,7 @@ describe('encrypted credential handoff', () => {
     expect(handoff.url).not.toContain(input.username);
     expect(handoff.url).not.toContain(input.service);
     expect(handoff.url).not.toContain(handoff.code);
+    expect(handoff.code).toMatch(/^\d{4}$/u);
     expect(hasHandoffToken(handoff.url)).toBe(true);
     expect(getHandoffToken(handoff.url)).not.toBe('');
 
@@ -36,7 +37,7 @@ describe('encrypted credential handoff', () => {
 
   it('rejects incorrect codes and expired handoffs', async () => {
     const handoff = await createCredentialHandoff(input, { now: 2_000_000 });
-    const first = handoff.code[0] === 'A' ? 'B' : 'A';
+    const first = handoff.code[0] === '0' ? '1' : '0';
     const wrongCode = `${first}${handoff.code.slice(1)}`;
     await expect(decryptCredentialHandoff(handoff.url, wrongCode, { now: 2_001_000 })).rejects.toThrow('handoff-code-incorrect');
     await expect(
