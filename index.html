@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-theme-preference="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="dark light" />
+    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+    <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=()" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.pwnedpasswords.com; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" />
+    <meta name="description" content="Privacy-focused local password strength, security policy, and known breach exposure analysis." />
+    <title>SecurePass — Password Policy &amp; Breach Analyzer</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/theme-init.js"></script>
+  </head>
+  <body>
+    <section class="handoff-receiver" id="handoff-receiver" aria-labelledby="handoff-receiver-title" hidden>
+      <a class="brand" href="./" aria-label="SecurePass home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span><strong>SecurePass</strong><small>Encrypted credential handoff</small></span>
+      </a>
+      <div class="handoff-receiver-card">
+        <div class="handoff-receiver-intro">
+          <span class="handoff-shield" aria-hidden="true">••</span>
+          <div><span class="kicker">Private handoff</span><h1 id="handoff-receiver-title">Receive your new credential</h1><p>The QR code contains encrypted data. Enter the separate code provided by the helpdesk to decrypt it on this device.</p></div>
+        </div>
+        <form id="handoff-receiver-form" class="handoff-code-form" novalidate>
+          <label for="handoff-receiver-code">8-character handoff code</label>
+          <div><input id="handoff-receiver-code" type="text" minlength="9" maxlength="9" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" required /><button class="button primary" type="submit">Open credential</button></div>
+          <p class="field-message error" id="handoff-receiver-error" role="alert"></p>
+          <p class="microcopy">The separate code is not included in the QR image. This handoff expires five minutes after it is created.</p>
+        </form>
+        <div class="handoff-received" id="handoff-received" hidden>
+          <div class="handoff-success"><span aria-hidden="true">✓</span><div><strong>Credential decrypted locally</strong><small id="handoff-expiry-label">Use it before this handoff expires.</small></div></div>
+          <dl><div><dt>Service</dt><dd id="handoff-service-value">Account</dd></div><div><dt>Username</dt><dd id="handoff-username-value">Not provided</dd></div></dl>
+          <label for="handoff-password-value">Temporary password</label>
+          <div class="secret-field"><input id="handoff-password-value" type="password" readonly autocomplete="new-password" /><button id="handoff-password-reveal" type="button">Show</button></div>
+          <div class="button-row"><button class="button primary" id="handoff-copy-password" type="button">Copy password</button><button class="button secondary" id="handoff-share-password" type="button">Share on this device</button><button class="button secondary" id="handoff-clear-received" type="button">Clear now</button></div>
+          <p class="handoff-save-note"><strong>To save it:</strong> copy the password, open the correct website or app, then let your phone’s password manager save it for that service. SecurePass cannot silently add a password for another website.</p>
+          <p class="field-message" id="handoff-receiver-status" role="status"></p>
+        </div>
+        <div class="handoff-cleared" id="handoff-cleared" hidden><span aria-hidden="true">✓</span><strong>Credential cleared from this page</strong><p>Close this tab. If you still need the password, contact the helpdesk for a new handoff.</p></div>
+      </div>
+      <p class="handoff-receiver-footer">No account required · No plaintext in the QR code · Nothing saved by SecurePass</p>
+    </section>
+
+    <section class="auth-view" id="auth-view" aria-labelledby="auth-title">
+      <div class="auth-layout">
+        <div class="auth-intro">
+          <a class="brand auth-brand" href="./" aria-label="SecurePass home">
+            <span class="brand-mark" aria-hidden="true">S</span>
+            <span><strong>SecurePass</strong><small>Password security workspace</small></span>
+          </a>
+          <div class="auth-copy">
+            <span class="kicker">Private local profiles</span>
+            <h1 id="auth-title">Your security checks,<br />kept on this device.</h1>
+            <p>Create a browser-only profile to separate sanitized assessment history on this device.</p>
+          </div>
+          <ul class="auth-promises" aria-label="Privacy promises">
+            <li><span aria-hidden="true">01</span><div><strong>Passwords stay local</strong><small>Your analyzed and generated credentials never enter your account history.</small></div></li>
+            <li><span aria-hidden="true">02</span><div><strong>History is profile-scoped</strong><small>Each local profile sees only its own sanitized records in this browser.</small></div></li>
+            <li><span aria-hidden="true">03</span><div><strong>You stay in control</strong><small>Export results or permanently clear this profile's local history.</small></div></li>
+          </ul>
+        </div>
+
+        <div class="auth-card">
+          <div class="auth-tabs" role="tablist" aria-label="Local profile access">
+            <button type="button" role="tab" id="login-tab" aria-controls="login-panel" aria-selected="true" class="active" data-auth-mode="login">Log in</button>
+            <button type="button" role="tab" id="signup-tab" aria-controls="signup-panel" aria-selected="false" data-auth-mode="signup">Sign up</button>
+          </div>
+
+          <form id="login-panel" class="auth-form" role="tabpanel" aria-labelledby="login-tab" novalidate>
+            <div><span class="kicker">Welcome back</span><h2>Open a local profile</h2><p>Access history saved by SecurePass in this browser only.</p></div>
+            <label for="login-email">Email address</label>
+            <input id="login-email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" />
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" autocomplete="current-password" minlength="12" required placeholder="Your local profile password" />
+            <div class="auth-form-row"><span class="remember-note"><span class="secure-dot" aria-hidden="true"></span> Session ends when this browser session closes</span><span class="local-only-note">No email recovery</span></div>
+            <p class="field-message error" id="login-error" role="alert"></p>
+            <button class="button primary auth-submit" type="submit">Log in securely <span aria-hidden="true">→</span></button>
+          </form>
+
+          <form id="signup-panel" class="auth-form" role="tabpanel" aria-labelledby="signup-tab" novalidate hidden>
+            <div><span class="kicker">Create a local profile</span><h2>Start private local history</h2><p>Your email is only a profile label in this browser. SecurePass sends no registration request.</p></div>
+            <label for="signup-name">Display name</label>
+            <input id="signup-name" type="text" autocomplete="name" minlength="2" maxlength="60" required placeholder="How should we address you?" />
+            <label for="signup-email">Email address</label>
+            <input id="signup-email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" />
+            <label for="signup-password">Local profile password</label>
+            <input id="signup-password" type="password" autocomplete="new-password" minlength="12" required aria-describedby="signup-password-help" placeholder="At least 12 characters" />
+            <p class="microcopy" id="signup-password-help">A salted PBKDF2 verifier is stored locally—not the password. There is no email recovery.</p>
+            <p class="field-message error" id="signup-error" role="alert"></p>
+            <p class="auth-consent">Clearing browser data removes this profile and its history. Local profiles do not sync to other devices.</p>
+            <button class="button primary auth-submit" type="submit">Create local profile <span aria-hidden="true">→</span></button>
+          </form>
+          <p class="auth-provider"><strong>Local-only notice:</strong> this separates profiles for convenience but does not protect data from someone who controls this browser profile or device.</p>
+        </div>
+      </div>
+    </section>
+
+    <div id="app-shell" hidden>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <a class="brand" href="#main" aria-label="SecurePass home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span><strong>SecurePass</strong><small>Password security workspace</small></span>
+      </a>
+      <nav class="top-tabs" aria-label="Workspace navigation">
+        <button class="top-tab active" type="button" data-panel="analyze" aria-controls="analyze" aria-pressed="true">Analyze</button>
+        <button class="top-tab" type="button" data-panel="generate" aria-controls="generate" aria-pressed="false">Generate</button>
+        <button class="top-tab" type="button" data-panel="batch" aria-controls="batch" aria-pressed="false">Batch scan</button>
+        <button class="top-tab" type="button" data-panel="vault" aria-controls="vault" aria-pressed="false">Vault</button>
+        <button class="top-tab" type="button" data-panel="history" aria-controls="history" aria-pressed="false">History</button>
+      </nav>
+      <div class="header-actions">
+        <div class="theme-control">
+          <label for="theme-select">Theme</label>
+          <select id="theme-select" aria-label="Color theme">
+            <option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option>
+          </select>
+        </div>
+        <div class="account-control">
+          <span class="account-avatar" id="account-avatar" aria-hidden="true">S</span>
+          <span class="account-copy"><strong id="account-name">Account</strong><small id="account-email"></small></span>
+          <button class="text-button" id="sign-out" type="button">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="eyebrow"><span></span> Private by design</div>
+        <h1 id="page-title">Stronger passwords.<br />Clearer decisions.</h1>
+        <p>Check strength, policy fit, and known breach exposure—without giving up your password.</p>
+        <div class="trust-row" aria-label="Privacy highlights">
+          <span><strong>100%</strong> local analysis</span>
+          <span><strong>5 characters</strong> sent for breach checks</span>
+          <span><strong>0</strong> plaintext passwords stored</span>
+        </div>
+        <button class="hero-action" type="button" data-panel="analyze">Start an analysis <span aria-hidden="true">→</span></button>
+      </section>
+
+      <section class="workspace workspace-panel active" id="analyze" data-workspace-panel="analyze" aria-labelledby="analyze-title">
+        <div class="section-heading">
+          <div><span class="kicker">Analyze</span><h2 id="analyze-title">Check a password</h2></div>
+          <span class="status-pill neutral" id="analysis-status">Ready for input</span>
+        </div>
+
+        <div class="analysis-grid">
+          <form class="input-card" id="analysis-form" novalidate>
+            <div class="form-heading"><div><h3>Analyze a credential</h3><p>Nothing is sent until you choose Analyze.</p></div><span aria-hidden="true">01</span></div>
+            <label for="password-input">Password or passphrase</label>
+            <div class="secret-field">
+              <input id="password-input" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" aria-describedby="input-help caps-warning input-error" placeholder="Enter a password to assess" required />
+              <button type="button" id="toggle-password" aria-label="Show password">Show</button>
+            </div>
+            <p class="field-message warning" id="caps-warning" hidden>Caps Lock is on.</p>
+            <p class="field-message error" id="input-error" role="alert"></p>
+            <p class="microcopy" id="input-help">Press Enter or choose Analyze securely.</p>
+            <p class="wordlist-note"><span aria-hidden="true">✓</span> Compared locally with <strong id="wordlist-count">100,000</strong> RockYou common passwords.</p>
+
+            <div class="field-grid">
+              <div class="field-row">
+                <label for="policy-select">Security policy</label>
+                <select id="policy-select">
+                  <option value="corporate">Strong corporate</option><option value="adu">ADU helpdesk</option><option value="basic">Basic</option><option value="administrator">Administrator</option><option value="passphrase">Passphrase</option><option value="custom">Custom</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label for="auto-clear">Clear input after</label>
+                <select id="auto-clear"><option value="0">Keep until reset</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option></select>
+              </div>
+            </div>
+
+            <fieldset class="adu-policy-context" id="adu-policy-context" hidden>
+              <legend>ADU student identity exclusions</legend>
+              <div class="field-grid">
+                <label>Student first name<input type="text" id="adu-first-name" minlength="2" maxlength="60" autocomplete="off" placeholder="First name" /></label>
+                <label>Student last name<input type="text" id="adu-last-name" minlength="2" maxlength="60" autocomplete="off" placeholder="Last name" /></label>
+              </div>
+              <p class="microcopy">Names are checked only in memory and are never added to history. Case changes, separators, and common substitutions such as <strong>a → 4/@</strong> are detected.</p>
+            </fieldset>
+
+            <fieldset class="custom-policy" id="custom-policy" hidden>
+              <legend>Custom policy rules</legend>
+              <div class="custom-grid">
+                <label>Minimum length<input type="number" id="custom-min" min="1" max="128" value="12" /></label>
+                <label>Maximum length<input type="number" id="custom-max" min="1" max="128" value="64" /></label>
+                <label>Minimum entropy<input type="number" id="custom-entropy" min="0" max="256" value="50" /></label>
+                <label>Spaces<select id="custom-spaces"><option value="allow">Allowed</option><option value="require">Required</option><option value="disallow">Not allowed</option></select></label>
+              </div>
+              <div class="check-grid">
+                <label><input type="checkbox" id="custom-upper" /> Uppercase</label><label><input type="checkbox" id="custom-lower" checked /> Lowercase</label>
+                <label><input type="checkbox" id="custom-number" checked /> Numbers</label><label><input type="checkbox" id="custom-special" /> Special characters</label>
+                <label><input type="checkbox" id="custom-common" checked /> Block common</label><label><input type="checkbox" id="custom-sequence" checked /> Block sequences</label>
+                <label><input type="checkbox" id="custom-keyboard" checked /> Block keyboard patterns</label><label><input type="checkbox" id="custom-breached" checked /> Block breached</label>
+              </div>
+              <p class="field-message error" id="custom-error" role="alert"></p>
+            </fieldset>
+
+            <div class="button-row">
+              <button class="button primary" type="submit"><span aria-hidden="true">↗</span> Analyze securely</button>
+              <button class="button secondary" id="reset-button" type="reset">Reset workspace</button>
+            </div>
+          </form>
+
+          <article class="score-card" aria-labelledby="score-title">
+            <div class="score-top"><span id="score-title">Strength score</span><span class="score-value"><span id="score-value">—</span><small>/100</small></span></div>
+            <progress id="strength-progress" max="100" value="0" aria-label="Password strength score"></progress>
+            <div class="score-label" id="strength-label">Awaiting analysis</div>
+            <dl>
+              <div><dt>Length</dt><dd id="length-value">—</dd></div>
+              <div><dt>Estimated entropy</dt><dd id="entropy-value">— bits</dd></div>
+              <div><dt>Guessing time estimate</dt><dd id="guess-value">—</dd></div>
+              <div><dt>Policy result</dt><dd id="score-policy-value">Not checked</dd></div>
+            </dl>
+          </article>
+        </div>
+
+        <div class="loading-banner" id="loading-banner" hidden role="status"><span class="spinner" aria-hidden="true"></span><div><strong>Checking known breach exposure</strong><p>Only a five-character hash prefix is being sent.</p></div></div>
+
+        <section class="results-dashboard" id="results" aria-label="Analysis results" aria-live="polite" hidden>
+          <article class="result-card strength-details">
+            <div class="card-head"><span class="card-index">A</span><span class="status-pill" id="strength-badge">Not checked</span></div>
+            <h3>Strength factors</h3>
+            <div class="factor-columns"><div><h4>Increases</h4><ul class="result-list positive" id="positive-list"></ul></div><div><h4>Reductions</h4><ul class="result-list negative" id="reduction-list"></ul></div></div>
+            <div class="metrics-row"><span><small>Character pool</small><strong id="pool-value">—</strong></span><span><small>Unique characters</small><strong id="unique-value">—</strong></span></div>
+          </article>
+
+          <article class="result-card policy-details">
+            <div class="card-head"><span class="card-index">B</span><span class="status-pill" id="policy-badge">Not checked</span></div>
+            <h3 id="policy-title">Policy validation</h3>
+            <p class="warning-copy" id="policy-warning" hidden>Breach status is unavailable, so exposure has not been ruled out.</p>
+            <ul class="policy-list" id="policy-list"></ul>
+          </article>
+
+          <article class="result-card breach-details">
+            <div class="card-head"><span class="card-index">C</span><span class="status-pill" id="breach-badge">Not checked</span></div>
+            <h3>Breach exposure</h3>
+            <div class="breach-count" id="breach-count">—</div>
+            <p id="breach-message">Run an analysis to check known breach data.</p>
+            <small>Powered by the Have I Been Pwned Pwned Passwords range API. A non-match is not a safety guarantee.</small>
+          </article>
+
+          <article class="result-card recommendations">
+            <div class="card-head"><span class="card-index">D</span><span class="status-pill neutral">Next steps</span></div>
+            <h3>Recommendations</h3>
+            <ol id="recommendation-list"></ol>
+            <div class="export-row"><button class="button secondary" id="export-json" type="button">Export JSON</button><button class="button secondary" id="export-pdf" type="button">Export PDF</button></div>
+          </article>
+        </section>
+      </section>
+
+      <section class="workspace workspace-panel" id="generate" data-workspace-panel="generate" aria-labelledby="generate-title" hidden>
+        <div class="section-heading"><div><span class="kicker">Generate</span><h2 id="generate-title">Create a stronger password</h2></div><span class="status-pill neutral">Cryptographically secure</span></div>
+        <div class="generator-policy-bar">
+          <div><span class="kicker">Generation policy</span><strong>Choose how the credential will be used</strong><small>ADU helpdesk mode prevents the student’s first or last name from appearing in generated passwords and passphrases.</small></div>
+          <label for="generator-policy" class="sr-only">Generation policy</label>
+          <select id="generator-policy"><option value="standard">Standard secure</option><option value="adu">ADU helpdesk</option></select>
+          <div class="generator-identity-fields" id="generator-identity-fields" hidden>
+            <label>Student first name<input id="generator-first-name" type="text" minlength="2" maxlength="60" autocomplete="off" placeholder="First name" /></label>
+            <label>Student last name<input id="generator-last-name" type="text" minlength="2" maxlength="60" autocomplete="off" placeholder="Last name" /></label>
+          </div>
+        </div>
+        <div class="generator-grid">
+          <form class="generator-card" id="password-generator-form">
+            <div class="form-heading"><div><h3>Random password</h3><p>Independent characters selected with Web Crypto.</p></div><span aria-hidden="true">PW</span></div>
+            <div class="generated-field"><input id="generated-password" type="text" readonly aria-label="Generated password" placeholder="Your generated password appears here" /><button type="button" data-copy-target="generated-password">Copy</button></div>
+            <div class="field-row">
+              <label for="generator-word">Word to include (optional)</label>
+              <input id="generator-word" type="text" minlength="3" maxlength="24" pattern="[A-Za-z]{3,24}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="For example: magic" title="Use 3 to 24 letters only" />
+              <p class="microcopy">Transformed locally—such as <strong>magic → M4g!c</strong>—then surrounded by at least 8 random characters. It is never saved.</p>
+            </div>
+            <div class="range-row"><label for="password-length">Length</label><output id="password-length-output" for="password-length">20</output></div>
+            <input type="range" id="password-length" min="12" max="64" value="20" />
+            <div class="check-grid compact">
+              <label><input type="checkbox" id="gen-upper" checked /> Uppercase</label><label><input type="checkbox" id="gen-lower" checked /> Lowercase</label>
+              <label><input type="checkbox" id="gen-number" checked /> Numbers</label><label><input type="checkbox" id="gen-special" checked /> Special</label>
+              <label><input type="checkbox" id="gen-ambiguous" checked /> Exclude ambiguous</label><label><input type="checkbox" id="gen-similar" /> Exclude similar-looking</label>
+              <label><input type="checkbox" id="gen-repeats" /> Avoid repeats</label><label><input type="checkbox" id="gen-each" checked /> Require every group</label>
+            </div>
+            <div class="generated-stats" id="password-generated-stats">No password generated.</div>
+            <p class="field-message error" id="password-generator-error" role="alert"></p>
+            <div class="button-row"><button class="button primary" type="submit">Generate password</button><button class="button secondary" id="clear-generated-password" type="button">Clear</button></div>
+          </form>
+
+          <form class="generator-card" id="passphrase-generator-form">
+            <div class="form-heading"><div><h3>Random passphrase</h3><p>Unrelated words selected from a local list.</p></div><span aria-hidden="true">PH</span></div>
+            <div class="generated-field"><input id="generated-passphrase" type="text" readonly aria-label="Generated passphrase" placeholder="Your generated passphrase appears here" /><button type="button" data-copy-target="generated-passphrase">Copy</button></div>
+            <div class="field-grid three">
+              <div class="field-row"><label for="phrase-words">Words</label><select id="phrase-words"><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
+              <div class="field-row"><label for="phrase-separator">Separator</label><select id="phrase-separator"><option value="space">Space</option><option value="hyphen" selected>Hyphen</option><option value="underscore">Underscore</option><option value="period">Period</option><option value="custom">Custom</option></select></div>
+              <div class="field-row"><label for="phrase-case">Capitalization</label><select id="phrase-case"><option value="lowercase">Lowercase</option><option value="capitalize" selected>Every word</option><option value="random">Random</option></select></div>
+            </div>
+            <div class="field-grid">
+              <div class="field-row"><label for="phrase-custom">Custom separator</label><input id="phrase-custom" type="text" maxlength="1" value="/" disabled /></div>
+              <div class="field-row"><label for="phrase-min-length">Minimum total length</label><input id="phrase-min-length" type="number" min="20" max="120" value="24" /></div>
+            </div>
+            <div class="check-grid compact"><label><input type="checkbox" id="phrase-number" checked /> Add number</label><label><input type="checkbox" id="phrase-special" /> Add special character</label></div>
+            <div class="generated-stats" id="passphrase-generated-stats">No passphrase generated.</div>
+            <p class="field-message error" id="passphrase-generator-error" role="alert"></p>
+            <div class="button-row"><button class="button primary" type="submit">Generate passphrase</button><button class="button secondary" id="clear-generated-passphrase" type="button">Clear</button></div>
+          </form>
+        </div>
+
+        <section class="credential-handoff" id="credential-handoff" aria-labelledby="credential-handoff-title" hidden>
+          <div class="handoff-heading">
+            <div><span class="kicker">IT helpdesk handoff</span><h3 id="credential-handoff-title">Give the password to the student</h3><p>Create a five-minute encrypted QR code, let the student scan it, then provide the separate handoff code verbally.</p></div>
+            <span class="status-pill neutral" id="handoff-status">Password ready</span>
+          </div>
+          <div class="handoff-grid">
+            <div class="handoff-setup">
+              <div class="field-grid">
+                <div><label for="handoff-service">Service or system</label><input id="handoff-service" type="text" maxlength="100" autocomplete="off" value="ADU account" required /></div>
+                <div><label for="handoff-username">Student ID or username</label><input id="handoff-username" type="text" maxlength="200" autocomplete="off" placeholder="Optional" /></div>
+              </div>
+              <label for="handoff-receiver-url">SecurePass receiver website</label>
+              <input id="handoff-receiver-url" type="url" maxlength="500" inputmode="url" autocomplete="off" placeholder="https://your-securepass-site.example/" required />
+              <p class="microcopy">SecurePass fills this automatically on the published HTTPS site. Localhost works for same-computer testing; a phone must scan the published GitHub Pages address.</p>
+              <button class="button primary" id="create-handoff" type="button">Create encrypted QR code</button>
+              <p class="field-message error" id="handoff-error" role="alert"></p>
+              <div class="handoff-security-note"><span aria-hidden="true">✓</span><p><strong>The plaintext password is never placed in the QR code.</strong> It contains encrypted ciphertext; the separate 8-character code is required to open it.</p></div>
+            </div>
+
+            <div class="handoff-output" id="handoff-output" hidden>
+              <div class="handoff-code">
+                <span><small>Tell the student this code separately</small><strong id="handoff-code-value">ABCD-2345</strong></span>
+                <button class="vault-action" id="copy-handoff-code" type="button">Copy code</button>
+              </div>
+              <div class="handoff-countdown"><span>Expires in</span><strong id="handoff-countdown">05:00</strong></div>
+              <canvas id="handoff-qr" width="360" height="360" aria-label="Encrypted credential handoff QR code"></canvas>
+              <p class="microcopy">Ask the student to scan this code with their phone camera, open SecurePass, and enter the separate handoff code shown above.</p>
+              <div class="button-row"><a class="button secondary" id="preview-handoff" target="_blank" rel="noopener noreferrer">Test receiver</a><button class="button secondary" id="copy-handoff-link" type="button">Copy encrypted link</button><button class="button danger" id="clear-handoff" type="button">Clear handoff</button></div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section class="workspace workspace-panel" id="batch" data-workspace-panel="batch" aria-labelledby="batch-title" hidden>
+        <div class="section-heading">
+          <div><span class="kicker">Batch scan</span><h2 id="batch-title">Audit credential files locally</h2></div>
+          <span class="status-pill neutral" id="batch-status">Ready for files</span>
+        </div>
+
+        <div class="batch-layout">
+          <form class="batch-card" id="batch-scan-form" novalidate>
+            <div class="form-heading"><div><h3>Choose files to scan</h3><p>SecurePass reads supported documents only inside this browser.</p></div><span aria-hidden="true">FILES</span></div>
+            <input class="sr-only" id="batch-files" type="file" accept=".xlsx,.docx,.csv,.txt" multiple />
+            <label class="file-dropzone" id="batch-dropzone" for="batch-files" tabindex="0">
+              <span class="dropzone-icon" aria-hidden="true">+</span>
+              <strong>Drop files here or browse</strong>
+              <small>XLSX, DOCX, CSV, or TXT · up to 10 MB each</small>
+            </label>
+            <ul class="selected-files" id="batch-file-list" aria-live="polite"><li>No files selected.</li></ul>
+            <div class="field-row">
+              <label for="batch-policy">Local policy to apply</label>
+              <select id="batch-policy">
+                <option value="corporate">Strong corporate</option><option value="basic">Basic</option><option value="administrator">Administrator</option><option value="passphrase">Passphrase</option>
+              </select>
+            </div>
+            <div class="batch-privacy">
+              <span aria-hidden="true">✓</span>
+              <p><strong>Values stay private.</strong> Imported passwords are not displayed, stored, or sent online.</p>
+            </div>
+            <p class="microcopy">Uses password-labelled columns when available; otherwise scans non-empty cells, lines, or paragraphs. Save older .xls and .doc files as .xlsx or .docx first.</p>
+            <p class="field-message error" id="batch-error" role="alert"></p>
+            <div class="button-row">
+              <button class="button primary" id="batch-submit" type="submit">Scan locally</button>
+              <button class="button secondary" id="batch-clear" type="button">Clear batch</button>
+            </div>
+          </form>
+
+          <aside class="batch-guide" aria-label="Batch scan limits">
+            <span class="card-index">LOCAL ONLY</span>
+            <h3>Designed for controlled audits</h3>
+            <ul>
+              <li><strong>20</strong><span>files per batch</span></li>
+              <li><strong>10,000</strong><span>credential candidates</span></li>
+              <li><strong>100,000</strong><span>local RockYou comparisons</span></li>
+              <li><strong>0</strong><span>online breach requests</span></li>
+            </ul>
+          </aside>
+        </div>
+
+        <section class="batch-results" id="batch-results" aria-labelledby="batch-results-title" aria-live="polite" hidden>
+          <div class="batch-results-head">
+            <div><span class="kicker">Sanitized results</span><h3 id="batch-results-title">Batch summary</h3></div>
+            <p id="batch-results-note">Passwords and document contents are intentionally omitted.</p>
+          </div>
+          <div class="batch-summary" aria-label="Batch result totals">
+            <div><strong id="batch-candidate-count">0</strong><span>Candidates scanned</span></div>
+            <div><strong id="batch-common-count">0</strong><span>Common passwords</span></div>
+            <div><strong id="batch-failure-count">0</strong><span>Local policy failures</span></div>
+            <div><strong id="batch-file-count">0</strong><span>Files processed</span></div>
+          </div>
+          <div class="batch-table-wrap">
+            <table class="batch-table">
+              <thead><tr><th>File and location</th><th>Length</th><th>Score</th><th>Strength</th><th>Common list</th><th>Local policy</th></tr></thead>
+              <tbody id="batch-results-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="workspace workspace-panel" id="vault" data-workspace-panel="vault" aria-labelledby="vault-title" hidden>
+        <div class="section-heading">
+          <div><span class="kicker">Optional vault</span><h2 id="vault-title">Keep passwords encrypted locally</h2></div>
+          <span class="status-pill neutral" id="vault-status">Optional · Not activated</span>
+        </div>
+
+        <div class="vault-gate" id="vault-inactive">
+          <div class="vault-intro">
+            <span class="vault-lock-mark" aria-hidden="true">S</span>
+            <div>
+              <span class="kicker">Off by default</span>
+              <h3>Activate only if you want a password vault</h3>
+              <p>SecurePass will not store passwords unless you deliberately activate this feature. Your vault is encrypted for this local profile and never syncs or contacts a server.</p>
+            </div>
+          </div>
+          <div class="vault-assurances" aria-label="Vault protections">
+            <span><strong>AES-256-GCM</strong><small>Authenticated encryption</small></span>
+            <span><strong>Separate password</strong><small>No recovery or reset</small></span>
+            <span><strong>Device-local</strong><small>No cloud account required</small></span>
+          </div>
+          <button class="button primary" id="vault-activation-toggle" type="button">Activate encrypted vault</button>
+
+          <form class="vault-activation-form" id="vault-activation-form" novalidate hidden>
+            <div class="vault-form-heading">
+              <div><span class="kicker">One-time setup</span><h3>Create your vault password</h3></div>
+              <span aria-hidden="true">01</span>
+            </div>
+            <div class="field-grid">
+              <div><label for="vault-new-password">Vault password</label><input id="vault-new-password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></div>
+              <div><label for="vault-confirm-password">Confirm vault password</label><input id="vault-confirm-password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required /></div>
+            </div>
+            <p class="vault-warning"><strong>No recovery:</strong> choose a vault password you can remember. SecurePass cannot reset it or decrypt the vault without it.</p>
+            <p class="field-message error" id="vault-activation-error" role="alert"></p>
+            <div class="button-row"><button class="button primary" type="submit">Create encrypted vault</button><button class="button secondary" id="vault-activation-cancel" type="button">Not now</button></div>
+          </form>
+        </div>
+
+        <div class="vault-gate vault-locked" id="vault-locked" hidden>
+          <div class="vault-intro">
+            <span class="vault-lock-mark locked" aria-hidden="true">••</span>
+            <div><span class="kicker">Encrypted locally</span><h3>Your vault is locked</h3><p>Enter the separate vault password to decrypt entries in this browser session. The key is held only in memory and is discarded when the vault locks.</p></div>
+          </div>
+          <form class="vault-unlock-form" id="vault-unlock-form" novalidate>
+            <label for="vault-unlock-password">Vault password</label>
+            <div class="vault-unlock-row"><input id="vault-unlock-password" type="password" minlength="12" maxlength="128" autocomplete="current-password" required /><button class="button primary" type="submit">Unlock vault</button></div>
+            <p class="field-message error" id="vault-unlock-error" role="alert"></p>
+          </form>
+        </div>
+
+        <div class="vault-workspace" id="vault-unlocked" hidden>
+          <div class="vault-toolbar">
+            <div class="vault-security-state"><span aria-hidden="true">✓</span><span><strong>Decrypted only in memory</strong><small>Automatically locks after 5 minutes without vault activity.</small></span></div>
+            <div class="toolbar-actions"><button class="button secondary" id="vault-lock" type="button">Lock now</button><button class="button danger" id="vault-deactivate" type="button">Delete vault</button></div>
+          </div>
+
+          <div class="vault-layout">
+            <form class="vault-entry-form" id="vault-entry-form" novalidate>
+              <div class="vault-form-heading"><div><span class="kicker">Encrypted entry</span><h3 id="vault-entry-heading">Add a password</h3></div><span aria-hidden="true">+</span></div>
+              <input id="vault-entry-id" type="hidden" />
+              <div class="field-grid">
+                <div><label for="vault-service">Service or app</label><input id="vault-service" type="text" maxlength="100" autocomplete="off" placeholder="For example: Email" required /></div>
+                <div><label for="vault-username">Username or email</label><input id="vault-username" type="text" maxlength="200" autocomplete="off" placeholder="name@example.com" /></div>
+              </div>
+              <label for="vault-website">Website (optional)</label>
+              <input id="vault-website" type="text" maxlength="300" inputmode="url" autocomplete="off" placeholder="example.com" />
+              <label for="vault-password">Password</label>
+              <div class="secret-field">
+                <input id="vault-password" type="password" maxlength="512" autocomplete="new-password" spellcheck="false" required />
+                <button id="vault-password-toggle" type="button" aria-label="Show vault entry password">Show</button>
+              </div>
+              <button class="vault-generate" id="vault-generate-password" type="button">Generate a strong 24-character password</button>
+              <label for="vault-notes">Secure notes (optional)</label>
+              <textarea id="vault-notes" maxlength="1000" rows="4" placeholder="Recovery details or account notes"></textarea>
+              <p class="field-message error" id="vault-error" role="alert"></p>
+              <div class="button-row"><button class="button primary" id="vault-save-entry" type="submit">Save encrypted entry</button><button class="button secondary" id="vault-cancel-edit" type="button" hidden>Cancel editing</button></div>
+            </form>
+
+            <section class="vault-list-card" aria-labelledby="vault-list-title">
+              <div class="vault-list-toolbar">
+                <div><span class="kicker">Saved locally</span><h3 id="vault-list-title">Your passwords</h3></div>
+                <span id="vault-entry-count">0 entries</span>
+              </div>
+              <label class="sr-only" for="vault-search">Search vault entries</label>
+              <input id="vault-search" type="search" autocomplete="off" placeholder="Search services or usernames" />
+              <div class="vault-entry-list" id="vault-entry-list"></div>
+              <div class="vault-empty" id="vault-empty"><span aria-hidden="true">+</span><strong>No passwords saved</strong><p>Add an entry when you are ready. The vault remains entirely optional.</p></div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace workspace-panel" id="history" data-workspace-panel="history" aria-labelledby="history-title" hidden>
+        <div class="section-heading"><div><span class="kicker">History</span><h2 id="history-title">Private local history</h2></div><span class="status-pill neutral" id="history-status">Loading locally</span></div>
+        <div class="history-card">
+          <div class="history-toolbar">
+            <div class="history-sync"><span class="sync-mark" aria-hidden="true">✓</span><span><strong>Saved under this local profile</strong><small>Passwords, generator words, hashes, prefixes, and suffixes are never stored.</small></span></div>
+            <div class="toolbar-actions"><label for="history-filter" class="sr-only">Filter history</label><select id="history-filter"><option value="all">All results</option><option value="pass">Policy passed</option><option value="fail">Policy failed</option><option value="found">Breach match</option></select><button class="button secondary" id="export-history" type="button">Export</button><button class="button danger" id="clear-history" type="button">Clear history</button></div>
+          </div>
+          <div class="history-table-wrap">
+            <table><thead><tr><th>Date</th><th>Mode</th><th>Score</th><th>Policy</th><th>Breach</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="history-body"></tbody></table>
+            <div class="empty-history" id="history-empty"><strong>No saved analyses yet</strong><p>Run an analysis and its sanitized result will appear here.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <details class="privacy-section">
+        <summary><span><small>Privacy architecture</small><strong>See exactly what leaves your browser</strong></span><span aria-hidden="true">+</span></summary>
+        <div class="privacy-flow"><div><strong>1</strong><span>Your password</span><small>Analyzed locally</small></div><i aria-hidden="true">→</i><div><strong>2</strong><span>SHA-1 hash</span><small>Generated locally</small></div><i aria-hidden="true">→</i><div><strong>3</strong><span>First 5 characters</span><small>Only data sent</small></div><i aria-hidden="true">→</i><div><strong>4</strong><span>Suffix comparison</span><small>Completed locally</small></div></div>
+      </details>
+    </main>
+
+    <footer><span>SecurePass</span><p>Security estimates are educational guidance, not a guarantee that any password is safe.</p><span>No analytics · No tracking · Device-local profiles</span></footer>
+
+    <dialog id="confirm-dialog" aria-labelledby="dialog-title"><form method="dialog"><h2 id="dialog-title">Clear local history?</h2><p>This permanently removes all sanitized history records for the current local profile. The profile remains available.</p><div class="button-row"><button class="button secondary" value="cancel">Cancel</button><button class="button danger" value="confirm">Clear history</button></div></form></dialog>
+    <dialog id="vault-confirm-dialog" aria-labelledby="vault-confirm-title"><form method="dialog"><h2 id="vault-confirm-title">Delete vault item?</h2><p id="vault-confirm-copy">This encrypted item will be permanently removed.</p><div class="button-row"><button class="button secondary" value="cancel">Cancel</button><button class="button danger" id="vault-confirm-action" value="confirm">Delete</button></div></form></dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

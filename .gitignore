@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Generated builds and caches
+dist/
+.vite/
+coverage/
+playwright-report/
+test-results/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Logs and local packages
+*.log
+*.zip
+
+# Operating-system files
+.DS_Store
+Thumbs.db

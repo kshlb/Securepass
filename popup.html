@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>SecurePass quick check</title>
+    <link rel="stylesheet" href="/src/popup.css" />
+  </head>
+  <body>
+    <main class="popup-shell">
+      <header class="popup-header">
+        <div class="popup-brand">
+          <span class="popup-mark" aria-hidden="true">S</span>
+          <span><strong>SecurePass</strong><small><i aria-hidden="true"></i> Private assistant</small></span>
+        </div>
+        <button class="icon-button" type="button" data-open-workspace aria-label="Open full SecurePass workspace" title="Open full workspace">↗</button>
+      </header>
+
+      <nav class="popup-tabs" role="tablist" aria-label="Quick tools">
+        <button class="popup-tab active" id="analyze-tab" type="button" role="tab" aria-selected="true" aria-controls="analyze-panel" data-popup-panel="analyze">Analyze</button>
+        <button class="popup-tab" id="generate-tab" type="button" role="tab" aria-selected="false" aria-controls="generate-panel" data-popup-panel="generate">Generate</button>
+      </nav>
+
+      <section class="popup-panel active" id="analyze-panel" role="tabpanel" aria-labelledby="analyze-tab">
+        <div class="panel-intro">
+          <span class="mini-kicker">Quick check</span>
+          <h1>Check a password safely.</h1>
+          <p>Strength, RockYou, policy, and known breach exposure in one check.</p>
+        </div>
+
+        <form id="quick-analysis-form" novalidate>
+          <label for="quick-password">Password or passphrase</label>
+          <div class="popup-secret-field">
+            <input id="quick-password" type="password" maxlength="512" autocomplete="new-password" spellcheck="false" autocapitalize="off" placeholder="Enter a password" required />
+            <button id="quick-toggle-password" type="button" aria-label="Show password">Show</button>
+          </div>
+          <p class="popup-error" id="quick-analysis-error" role="alert"></p>
+          <p class="privacy-line"><span aria-hidden="true"></span> Cleared after checking · never saved</p>
+          <button class="popup-primary" id="quick-analysis-submit" type="submit">Analyze securely <span aria-hidden="true">→</span></button>
+        </form>
+
+        <div class="popup-loading" id="quick-analysis-loading" role="status" hidden>
+          <span class="popup-spinner" aria-hidden="true"></span>
+          <span><strong>Checking securely</strong><small>Only a five-character hash prefix may leave Chrome.</small></span>
+        </div>
+
+        <section class="quick-result" id="quick-analysis-result" aria-live="polite" hidden>
+          <div class="result-overview">
+            <div class="score-dial" id="quick-score-dial" style="--score: 0">
+              <span id="quick-score">0</span><small>/100</small>
+            </div>
+            <div>
+              <span class="mini-kicker">Result</span>
+              <h2 id="quick-strength">Not checked</h2>
+              <span class="result-chip" id="quick-policy">Policy not checked</span>
+            </div>
+          </div>
+          <dl class="quick-metrics">
+            <div><dt>Length</dt><dd id="quick-length">—</dd></div>
+            <div><dt>RockYou list</dt><dd id="quick-common">—</dd></div>
+            <div><dt>Known breaches</dt><dd id="quick-breach">—</dd></div>
+          </dl>
+          <p class="quick-tip" id="quick-tip"></p>
+          <button class="popup-secondary" id="quick-new-analysis" type="button">Check another password</button>
+        </section>
+      </section>
+
+      <section class="popup-panel" id="generate-panel" role="tabpanel" aria-labelledby="generate-tab" hidden>
+        <div class="panel-intro">
+          <span class="mini-kicker">Secure generator</span>
+          <h1>Create a stronger password.</h1>
+          <p>Generated locally with Chrome’s cryptographic random source.</p>
+        </div>
+
+        <form id="quick-generator-form">
+          <label for="quick-word">Memorable word <small>optional</small></label>
+          <input id="quick-word" class="popup-input" type="text" minlength="3" maxlength="24" pattern="[A-Za-z]{3,24}" autocomplete="off" spellcheck="false" placeholder="For example: magic" />
+          <p class="transform-preview">Transforms locally, for example <strong>magic → M4g!c</strong>.</p>
+
+          <div class="popup-range-row">
+            <label for="quick-length-range">Password length</label>
+            <output id="quick-length-output" for="quick-length-range">20</output>
+          </div>
+          <input id="quick-length-range" type="range" min="12" max="48" value="20" />
+
+          <div class="popup-options">
+            <label><input id="quick-numbers" type="checkbox" checked /> Numbers</label>
+            <label><input id="quick-special" type="checkbox" checked /> Symbols</label>
+          </div>
+          <p class="popup-error" id="quick-generator-error" role="alert"></p>
+          <button class="popup-primary" type="submit">Generate password <span aria-hidden="true">→</span></button>
+        </form>
+
+        <section class="generated-result" id="quick-generated-result" aria-live="polite" hidden>
+          <label for="quick-generated-password">Generated password</label>
+          <div class="generated-value">
+            <input id="quick-generated-password" type="text" readonly />
+            <button id="quick-copy-password" type="button">Copy</button>
+          </div>
+          <p id="quick-generated-stats"></p>
+        </section>
+      </section>
+
+      <footer class="popup-footer">
+        <button class="workspace-button" type="button" data-open-workspace>
+          <span><strong>Open full SecurePass</strong><small>Batch scans · policies · history</small></span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </footer>
+    </main>
+    <div class="popup-toast" id="popup-toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="/src/popup.js"></script>
+  </body>
+</html>

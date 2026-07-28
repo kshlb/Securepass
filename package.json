@@ -1,0 +1,45 @@
+{
+  "name": "securepass",
+  "version": "1.8.1",
+  "private": true,
+  "type": "module",
+  "description": "Privacy-first password analysis, ADU helpdesk policy, encrypted handoff, vault, and breach-exposure workspace.",
+  "license": "MIT",
+  "packageManager": "pnpm@11.0.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "password-security",
+    "password-generator",
+    "hibp",
+    "privacy",
+    "browser-extension"
+  ],
+  "scripts": {
+    "dev": "vite --configLoader runner",
+    "build": "vite build --configLoader runner",
+    "build:extension": "node scripts/generateExtensionIcons.mjs && vite build --configLoader runner && node scripts/validateExtension.mjs",
+    "generate:extension-icons": "node scripts/generateExtensionIcons.mjs",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "test": "vitest run --configLoader runner",
+    "test:watch": "vitest --configLoader runner",
+    "test:e2e": "playwright test",
+    "update:wordlist": "node scripts/updateCommonPasswords.mjs",
+    "validate:extension": "node scripts/validateExtension.mjs"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "jspdf": "^3.0.1",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.31.0",
+    "@playwright/test": "^1.54.1",
+    "eslint": "^9.31.0",
+    "globals": "^16.3.0",
+    "vite": "^7.0.5",
+    "vitest": "^3.2.4"
+  }
+}
