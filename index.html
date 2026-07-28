@@ -25,8 +25,8 @@
           <div><span class="kicker">Private handoff</span><h1 id="handoff-receiver-title">Receive your new credential</h1><p>The QR code contains encrypted data. Enter the separate code provided by the helpdesk to decrypt it on this device.</p></div>
         </div>
         <form id="handoff-receiver-form" class="handoff-code-form" novalidate>
-          <label for="handoff-receiver-code">8-character handoff code</label>
-          <div><input id="handoff-receiver-code" type="text" minlength="9" maxlength="9" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" required /><button class="button primary" type="submit">Open credential</button></div>
+          <label for="handoff-receiver-code">4-digit handoff PIN</label>
+          <div><input id="handoff-receiver-code" type="text" minlength="4" maxlength="4" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4}" spellcheck="false" placeholder="1234" required /><button class="button primary" type="submit">Open credential</button></div>
           <p class="field-message error" id="handoff-receiver-error" role="alert"></p>
           <p class="microcopy">The separate code is not included in the QR image. This handoff expires five minutes after it is created.</p>
         </form>
@@ -35,13 +35,13 @@
           <dl><div><dt>Service</dt><dd id="handoff-service-value">Account</dd></div><div><dt>Username</dt><dd id="handoff-username-value">Not provided</dd></div></dl>
           <label for="handoff-password-value">Temporary password</label>
           <div class="secret-field"><input id="handoff-password-value" type="password" readonly autocomplete="new-password" /><button id="handoff-password-reveal" type="button">Show</button></div>
-          <div class="button-row"><button class="button primary" id="handoff-copy-password" type="button">Copy password</button><button class="button secondary" id="handoff-share-password" type="button">Share on this device</button><button class="button secondary" id="handoff-clear-received" type="button">Clear now</button></div>
-          <p class="handoff-save-note"><strong>To save it:</strong> copy the password, open the correct website or app, then let your phone’s password manager save it for that service. SecurePass cannot silently add a password for another website.</p>
+          <div class="button-row"><button class="button primary" id="handoff-copy-password" type="button">Copy password</button><button class="button secondary" id="handoff-save-securepass" type="button">Save in SecurePass</button><button class="button secondary" id="handoff-share-password" type="button">Share on this device</button><button class="button secondary" id="handoff-clear-received" type="button">Clear now</button></div>
+          <p class="handoff-save-note"><strong>Optional:</strong> save this credential in an encrypted SecurePass vault under a local profile on this browser. You can edit or replace the saved password later.</p>
           <p class="field-message" id="handoff-receiver-status" role="status"></p>
         </div>
         <div class="handoff-cleared" id="handoff-cleared" hidden><span aria-hidden="true">✓</span><strong>Credential cleared from this page</strong><p>Close this tab. If you still need the password, contact the helpdesk for a new handoff.</p></div>
       </div>
-      <p class="handoff-receiver-footer">No account required · No plaintext in the QR code · Nothing saved by SecurePass</p>
+      <p class="handoff-receiver-footer">No profile required to receive · Optional encrypted local vault · No plaintext in the QR code</p>
     </section>
 
     <section class="auth-view" id="auth-view" aria-labelledby="auth-title">
@@ -64,6 +64,10 @@
         </div>
 
         <div class="auth-card">
+          <div class="handoff-auth-notice" id="handoff-auth-notice" hidden>
+            <strong>Save your received password</strong>
+            <p>Create a local profile or log in on this browser. SecurePass will then guide you to activate or unlock the encrypted vault and save the credential automatically.</p>
+          </div>
           <div class="auth-tabs" role="tablist" aria-label="Local profile access">
             <button type="button" role="tab" id="login-tab" aria-controls="login-panel" aria-selected="true" class="active" data-auth-mode="login">Log in</button>
             <button type="button" role="tab" id="signup-tab" aria-controls="signup-panel" aria-selected="false" data-auth-mode="signup">Sign up</button>
@@ -319,12 +323,12 @@
               <p class="microcopy">SecurePass fills this automatically on the published HTTPS site. Localhost works for same-computer testing; a phone must scan the published GitHub Pages address.</p>
               <button class="button primary" id="create-handoff" type="button">Create encrypted QR code</button>
               <p class="field-message error" id="handoff-error" role="alert"></p>
-              <div class="handoff-security-note"><span aria-hidden="true">✓</span><p><strong>The plaintext password is never placed in the QR code.</strong> It contains encrypted ciphertext; the separate 8-character code is required to open it.</p></div>
+              <div class="handoff-security-note"><span aria-hidden="true">✓</span><p><strong>The plaintext password is never placed in the QR code.</strong> The separate 4-digit PIN is intended only for a short, in-person five-minute handoff.</p></div>
             </div>
 
             <div class="handoff-output" id="handoff-output" hidden>
               <div class="handoff-code">
-                <span><small>Tell the student this code separately</small><strong id="handoff-code-value">ABCD-2345</strong></span>
+                <span><small>Tell the student this PIN separately</small><strong id="handoff-code-value">1234</strong></span>
                 <button class="vault-action" id="copy-handoff-code" type="button">Copy code</button>
               </div>
               <div class="handoff-countdown"><span>Expires in</span><strong id="handoff-countdown">05:00</strong></div>
@@ -406,6 +410,11 @@
         <div class="section-heading">
           <div><span class="kicker">Optional vault</span><h2 id="vault-title">Keep passwords encrypted locally</h2></div>
           <span class="status-pill neutral" id="vault-status">Optional · Not activated</span>
+        </div>
+
+        <div class="vault-import-notice" id="vault-import-notice" hidden>
+          <span aria-hidden="true">↓</span>
+          <div><strong>Received password ready to save</strong><p id="vault-import-copy">Activate or unlock the vault. The received credential will then be encrypted and saved automatically.</p></div>
         </div>
 
         <div class="vault-gate" id="vault-inactive">
