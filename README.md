@@ -29,7 +29,7 @@ profiles. It has no account server, analytics, or trackers.
 - An opt-in, profile-scoped password vault using AES-256-GCM encryption.
 - Vault lock/unlock controls, five-minute inactivity locking, search, secure
   generation, and local entry management.
-- Five-minute encrypted credential handoff through a locally generated QR code.
+- Five-minute encrypted credential handoff through QR code or a free WhatsApp share link.
 - Phone receiver view with a separate 4-digit handoff PIN, local
   decryption, copy, share, and automatic clearing.
 - Sanitized, profile-scoped local history that never stores credentials or hashes.

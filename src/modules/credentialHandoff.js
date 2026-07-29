@@ -142,6 +142,17 @@ export function hasHandoffToken(value) {
   return Boolean(getHandoffToken(value));
 }
 
+export function createWhatsAppShareUrl(handoffUrl) {
+  const encryptedUrl = String(handoffUrl || '').trim();
+  if (!hasHandoffToken(encryptedUrl)) throw new Error('handoff-invalid');
+  const shareUrl = new URL('https://wa.me/');
+  shareUrl.searchParams.set(
+    'text',
+    `SecurePass password handoff\n${encryptedUrl}\nPIN sent separately.`
+  );
+  return shareUrl.toString();
+}
+
 export async function createCredentialHandoff(input, options = {}) {
   const cryptoImpl = cryptoApi(options.cryptoImpl);
   const now = Number(options.now ?? Date.now());

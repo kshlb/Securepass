@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   HANDOFF_EXPIRY_MS,
   createCredentialHandoff,
+  createWhatsAppShareUrl,
   decryptCredentialHandoff,
   getHandoffToken,
   hasHandoffToken
@@ -56,5 +57,19 @@ describe('encrypted credential handoff', () => {
       ...input,
       receiverUrl: 'http://securepass.example/'
     }, { now: 3_000_000 })).rejects.toThrow('handoff-receiver-invalid');
+  });
+
+  it('shares only the encrypted link through WhatsApp and keeps the PIN separate', async () => {
+    const handoff = await createCredentialHandoff(input, { now: 4_000_000 });
+    const shareUrl = new URL(createWhatsAppShareUrl(handoff.url));
+    const message = shareUrl.searchParams.get('text');
+
+    expect(shareUrl.origin).toBe('https://wa.me');
+    expect(message).toContain(handoff.url);
+    expect(message).toContain('PIN sent separately');
+    expect(message).not.toContain(input.password);
+    expect(message).not.toContain(input.username);
+    expect(message).not.toContain(handoff.code);
+    expect(() => createWhatsAppShareUrl('https://securepass.example/')).toThrow('handoff-invalid');
   });
 });

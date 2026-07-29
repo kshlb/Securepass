@@ -1,5 +1,6 @@
 import {
   createCredentialHandoff,
+  createWhatsAppShareUrl,
   decryptCredentialHandoff,
   getHandoffToken,
   hasHandoffToken
@@ -64,6 +65,7 @@ export function initCredentialHandoffUI({ showToast, getGeneratedPassword }) {
     canvas: $('#handoff-qr'),
     copyCode: $('#copy-handoff-code'),
     preview: $('#preview-handoff'),
+    whatsapp: $('#share-handoff-whatsapp'),
     copyLink: $('#copy-handoff-link'),
     clear: $('#clear-handoff')
   };
@@ -91,6 +93,7 @@ export function initCredentialHandoffUI({ showToast, getGeneratedPassword }) {
     setText(elements.code, '••••');
     setText(elements.countdown, '05:00');
     elements.preview.removeAttribute('href');
+    elements.whatsapp.removeAttribute('href');
     clearCanvas();
     setStatus(expired ? 'Handoff expired' : 'Password ready', expired ? 'warning' : 'neutral');
   }
@@ -135,6 +138,7 @@ export function initCredentialHandoffUI({ showToast, getGeneratedPassword }) {
       activeHandoff = handoff;
       setText(elements.code, handoff.code);
       elements.preview.href = handoff.url;
+      elements.whatsapp.href = createWhatsAppShareUrl(handoff.url);
       elements.output.hidden = false;
       setStatus('Encrypted · Active', 'success');
       updateCountdown();
