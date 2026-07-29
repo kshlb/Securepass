@@ -20,7 +20,7 @@ flowchart LR
   D --> E["Suffix list returned"]
   E --> F["Local suffix comparison"]
   F --> G["Policy validation"]
-  G --> H["Sanitized local profile history"]
+  G --> H["Sanitized account-scoped history"]
   V["Optional vault password"] --> K["PBKDF2-SHA-256 key derivation"]
   K --> L["AES-256-GCM encryption"]
   L --> M["Profile-scoped local ciphertext"]
@@ -36,8 +36,8 @@ flowchart LR
 - `policyValidator.js` evaluates presets and custom rules.
 - `fileScanner.js` parses supported files, applies local analysis and policy rules, and returns sanitized metadata without credential values.
 - `passwordGenerator.js` and `passphraseGenerator.js` use rejection-sampled `crypto.getRandomValues()` selections.
-- `authManager.js` creates salted PBKDF2 verifiers and manages browser-session profile access.
-- `historyManager.js` creates an allowlisted record and stores it under the active local profile ID.
+- `authManager.js` connects to Supabase Auth for email verification, login sessions, and password recovery.
+- `historyManager.js` creates an allowlisted record and stores it locally under the active account user ID.
 - `vaultManager.js` owns opt-in vault activation, PBKDF2 key derivation,
   AES-256-GCM encryption, profile isolation, and encrypted entry persistence.
 - `vaultUI.js` renders locked and unlocked states without placing secrets in
@@ -63,17 +63,16 @@ and scanner results omit the values entirely. Office documents are ZIP-based
 XML packages expanded with entry and size filters. Batch scans bypass the
 breach checker and do not enter history.
 
-Local profiles, sanitized history, and encrypted vault records use
-`localStorage`; only the active profile ID uses `sessionStorage`. No application
-backend is required. The vault stores only AES-GCM ciphertext plus the salt and
-initialization vector needed for decryption. Its non-exportable key and
-decrypted payload stay in JavaScript memory while unlocked and are discarded on
-lock, sign-out, or reload.
+Supabase Auth stores the account and email-verification state. Authentication
+sessions, sanitized history, and encrypted vault records use browser storage.
+History and vault data are not uploaded to Supabase. The vault stores only
+AES-GCM ciphertext plus the salt and initialization vector needed for
+decryption. Its non-exportable key and decrypted payload stay in JavaScript
+memory while unlocked and are discarded on lock, sign-out, or reload.
 
 Browser storage can still be inspected or changed by anyone who controls that
-browser profile. The local profile gate remains a convenience boundary, and an
-unlocked vault cannot protect secrets from malware or another process
-controlling the browser.
+browser profile, and an unlocked vault cannot protect secrets from malware or
+another process controlling the browser.
 
 ## ADU helpdesk and credential handoff lifecycle
 
@@ -95,8 +94,8 @@ credential when the embedded expiry is reached. There is no server-side
 handoff record and therefore no server-enforced one-time-use guarantee.
 
 The receiver may optionally route the decrypted credential into SecurePass's
-local profile and vault flow. The pending entry stays in JavaScript memory
-during local sign-up or login. It is persisted only after the recipient
+account and vault flow. The pending entry stays in JavaScript memory during
+signup or login. It is persisted only after the recipient
 activates or unlocks the AES-256-GCM vault, at which point the vault module
-encrypts and stores it under that local profile. The standard vault edit action
+encrypts and stores it under that account user ID. The standard vault edit action
 supports later password replacement.

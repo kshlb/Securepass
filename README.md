@@ -3,8 +3,8 @@
 SecurePass is a privacy-first web application and Manifest V3 browser extension
 for evaluating password strength, testing security policies, generating unique
 credentials, checking known breach exposure, optionally keeping credentials in
-an encrypted local vault, and saving sanitized history in browser-only local
-profiles. It has no account server, analytics, or trackers.
+an encrypted local vault, and saving sanitized history under verified online
+accounts. Authentication uses Supabase; credentials and history remain local.
 
 > SecurePass provides educational estimates, not a guarantee that a password
 > is safe. Prefer unique credentials, a reputable password manager, and
@@ -25,27 +25,27 @@ profiles. It has no account server, analytics, or trackers.
 - ADU-aware generation that rejects the student's first or last name.
 - Optional memorable-word transformation such as `magic` → `M4g!c`, followed
   by at least eight random padding characters.
-- Browser-only profiles with salted PBKDF2 password verifiers.
-- An opt-in, profile-scoped password vault using AES-256-GCM encryption.
+- Verified email signup, online login, and password-reset emails.
+- An opt-in, account-scoped local password vault using AES-256-GCM encryption.
 - Vault lock/unlock controls, five-minute inactivity locking, search, secure
   generation, and local entry management.
 - Five-minute encrypted credential handoff through QR code or a free WhatsApp share link.
 - Phone receiver view with a separate 4-digit handoff PIN, local
   decryption, copy, share, and automatic clearing.
-- Sanitized, profile-scoped local history that never stores credentials or hashes.
+- Sanitized, account-scoped local history that never stores credentials or hashes.
 - Sanitized JSON and PDF exports.
 - Responsive cherry-red light, dark, and system themes.
 - Chrome and Microsoft Edge Manifest V3 extension packaging.
 - Compact toolbar popup for quick password analysis and generation, with one-click access to the full workspace.
 - Unit tests, desktop/mobile browser tests, linting, and GitHub Pages workflows.
 
-## Local profile model
+## Account model
 
-Profiles, verifiers, encrypted vault records, and sanitized history remain in
-the current browser profile. The entered profile password is processed with Web
-Crypto PBKDF2 and a random salt; only the resulting verifier is persisted. The
-active profile ID is kept in session storage, so a new browser session requires
-another login.
+Supabase Auth handles email confirmation, login sessions, and password-reset
+emails. SecurePass sends the account email, display name, and authentication
+requests to the configured Supabase project. Password analysis, generated
+credentials, sanitized history, and encrypted vault records remain in the
+current browser.
 
 The vault is off by default. Activating it requires a separate password with no
 recovery path. PBKDF2-SHA-256 derives a non-exportable AES-256-GCM key, and only
@@ -53,10 +53,8 @@ authenticated ciphertext, its salt, and initialization vector are persisted.
 The key and decrypted entries exist only in memory while unlocked. The vault
 locks on sign-out, browser reload, or after five minutes without vault activity.
 
-Local profiles are a convenience boundary, not strong device authentication.
-Someone who controls the same browser profile or device can read or alter its
-storage. Profiles do not sync, have no email recovery, and are permanently lost
-if browser storage is cleared.
+The account can be recovered by email, but local history and vault ciphertext
+do not sync. Clearing browser storage removes that local data.
 
 ## Privacy model
 
@@ -77,11 +75,10 @@ browser decrypts locally after the student enters the 4-digit PIN.
 
 After decryption, the recipient can optionally choose **Save in SecurePass**.
 The credential remains only in page memory while the recipient creates or
-opens a browser-local profile. SecurePass then guides them to activate or
+opens an account. SecurePass then guides them to activate or
 unlock the separate encrypted vault and saves the received entry
 automatically. The existing vault **Edit** action can replace the password
-later. Profiles and vault entries remain limited to that browser and device;
-they do not become online accounts or sync elsewhere.
+later. Vault entries remain limited to that browser and device.
 
 Outside an explicitly activated vault, SecurePass never stores or exports
 analyzed passwords, passphrases, generated credentials, complete hashes, hash
@@ -109,8 +106,9 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the local URL printed by Vite. No environment variables or backend
-service are required.
+Copy `.env.example` to `.env`, add the Supabase project URL and public key,
+then open the local URL printed by Vite. See
+[`docs/ONLINE_ACCOUNTS.md`](docs/ONLINE_ACCOUNTS.md).
 
 ## Commands
 
@@ -135,23 +133,25 @@ pnpm exec playwright install chromium
 
 Run `pnpm build:extension`, open `chrome://extensions` or
 `edge://extensions`, enable **Developer mode**, choose **Load unpacked**, and
-select the generated `dist` directory. Detailed steps are in
+select the generated `dist` directory. Build it with the Supabase environment
+values configured. Detailed steps are in
 [`INSTALL_EXTENSION.md`](INSTALL_EXTENSION.md).
 
 Clicking the toolbar icon opens the compact SecurePass assistant. It provides
 quick Analyze and Generate tools without opening a full tab. Select **Open full
-SecurePass** for local profiles, the optional encrypted vault, detailed
+SecurePass** for online accounts, the optional encrypted vault, detailed
 policies, batch file scanning, reports, and history.
 
 The extension requests no access to browsing history, tabs, or page content.
-Its only host permission is the HIBP endpoint used for optional breach checks.
+Host access is limited to HIBP breach checks and Supabase authentication.
 
 ## GitHub Pages
 
 The included `.github/workflows/deploy.yml` workflow builds and deploys the
 site after pushes to `main`. In repository settings, configure **Pages → Build
-and deployment → Source** to **GitHub Actions**. No secrets or backend
-configuration are required.
+and deployment → Source** to **GitHub Actions**. Add the
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` repository secrets described
+in [`docs/ONLINE_ACCOUNTS.md`](docs/ONLINE_ACCOUNTS.md).
 
 The separate test workflow runs linting, unit tests, a production build, and
 desktop/mobile Chromium tests on pushes and pull requests.
@@ -165,14 +165,15 @@ e2e/                     Playwright workflow tests
 public/                  Manifest V3 service worker, manifest, and icons
 scripts/                 Wordlist, icon, and extension validation scripts
 src/data/                Bundled RockYou subset and passphrase data
-src/modules/             Analysis, file scanning, generation, profiles, history, exports
+src/modules/             Analysis, file scanning, generation, accounts, history, exports
 tests/                   Vitest unit tests
 index.html               Application shell
 ```
 
 ## Security limitations
 
-- Local profiles are not a substitute for operating-system accounts or full-disk encryption.
+- Online authentication does not synchronize local history or vault entries.
+- Production verification and reset emails require a reliable SMTP provider.
 - The local vault protects persisted data, but cannot protect secrets while
   unlocked from malware or someone controlling the device or browser profile.
 - A forgotten vault password cannot be recovered or reset.

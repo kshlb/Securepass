@@ -20,7 +20,7 @@ Click the pinned SecurePass icon to:
 
 - run a quick password strength, RockYou, policy, and HIBP check;
 - generate a cryptographically random password, optionally containing a transformed memorable word; or
-- open the full SecurePass workspace for batch scans, detailed results, local profiles, and history.
+- open the full SecurePass workspace for batch scans, detailed results, online accounts, and local history.
 
 Quick-popup results and generated credentials are not added to history. The
 password field is cleared as soon as a quick analysis finishes.
@@ -42,5 +42,5 @@ browser profile.
 ## Remove the extension
 
 Select **Remove** on the extension card. Removing the extension also removes
-its local profiles, session, preferences, and sanitized history from that
+its account session, preferences, and sanitized history from that
 browser profile.

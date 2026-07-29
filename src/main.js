@@ -4,7 +4,16 @@ import { DEFAULT_CUSTOM_POLICY, validateCustomPolicy, validatePolicy } from './m
 import { generatePassword, transformIncludedWord } from './modules/passwordGenerator.js';
 import { generatePassphrase } from './modules/passphraseGenerator.js';
 import { addHistoryRecord, clearHistory, deleteHistoryRecord, getHistory } from './modules/historyManager.js';
-import { getSession, signIn, signOut, signUp } from './modules/authManager.js';
+import {
+  authConfiguration,
+  getSession,
+  processAuthCallback,
+  resetPasswordForEmail,
+  signIn,
+  signOut,
+  signUp,
+  updatePassword
+} from './modules/authManager.js';
 import { exportAnalysisJSON, exportAnalysisPDF, exportHistoryJSON } from './modules/exportManager.js';
 import { scanCredentialFiles } from './modules/fileScanner.js';
 import { applyTheme, getThemePreference } from './modules/themeManager.js';
@@ -36,8 +45,11 @@ const elements = {
 };
 const authElements = {
   view: $('#auth-view'), app: $('#app-shell'), loginForm: $('#login-panel'), signupForm: $('#signup-panel'),
-  loginError: $('#login-error'), signupError: $('#signup-error'), accountName: $('#account-name'), accountEmail: $('#account-email'),
-  accountAvatar: $('#account-avatar'), signOut: $('#sign-out'), handoffNotice: $('#handoff-auth-notice')
+  resetForm: $('#reset-password-panel'), updateForm: $('#update-password-panel'), tabs: $('#auth-tabs'),
+  loginError: $('#login-error'), signupError: $('#signup-error'), resetError: $('#reset-error'),
+  updateError: $('#update-password-error'), status: $('#auth-status'), configurationNotice: $('#auth-config-notice'),
+  accountName: $('#account-name'), accountEmail: $('#account-email'), accountAvatar: $('#account-avatar'),
+  signOut: $('#sign-out'), handoffNotice: $('#handoff-auth-notice')
 };
 
 const CUSTOM_POLICY_KEY = 'securepass-custom-policy-v1';
@@ -110,19 +122,28 @@ function generationIdentity() {
 }
 
 function authErrorMessage(error) {
-  const code = error?.message || '';
-  if (code === 'invalid-login-credentials') return 'The email or local profile password is incorrect.';
-  if (code === 'user-already-registered') return 'A local profile already uses this email in this browser.';
-  if (code === 'local-profile-limit') return 'This browser already has the maximum of 25 local profiles.';
-  if (code === 'web-crypto-unavailable') return 'This browser cannot securely derive a local password verifier.';
-  if (code.includes('storage-unavailable')) return 'Browser storage is unavailable. Local profiles cannot be used.';
-  return 'The local profile request could not be completed. Please try again.';
+  const code = String(error?.message || '').toLowerCase();
+  if (code === 'auth-not-configured') return 'Online accounts are not configured.';
+  if (code.includes('invalid login credentials') || code.includes('invalid_credentials')) return 'Incorrect email or password.';
+  if (code.includes('email not confirmed') || code === 'email-not-verified') return 'Verify your email before logging in.';
+  if (code === 'email-verification-disabled') return 'Enable email confirmation in Supabase.';
+  if (code.includes('user already') || code.includes('already registered')) return 'This email is already registered.';
+  if (code === 'password-too-short' || code.includes('weak_password')) return 'Use at least 12 characters.';
+  if (code.includes('over_email_send_rate_limit')) return 'Wait before requesting another email.';
+  if (code.includes('storage-unavailable')) return 'Browser storage is unavailable.';
+  if (code === 'password-recovery-session-missing') return 'Open the latest reset link again.';
+  return 'Account request failed. Try again.';
 }
 
 function setAuthMode(mode) {
-  const signup = mode === 'signup';
-  authElements.loginForm.hidden = signup;
-  authElements.signupForm.hidden = !signup;
+  const forms = {
+    login: authElements.loginForm,
+    signup: authElements.signupForm,
+    reset: authElements.resetForm,
+    update: authElements.updateForm
+  };
+  Object.entries(forms).forEach(([name, form]) => { form.hidden = name !== mode; });
+  authElements.tabs.hidden = !['login', 'signup'].includes(mode);
   document.querySelectorAll('[data-auth-mode]').forEach((tab) => {
     const active = tab.dataset.authMode === mode;
     tab.classList.toggle('active', active);
@@ -131,6 +152,8 @@ function setAuthMode(mode) {
   });
   setText(authElements.loginError, '');
   setText(authElements.signupError, '');
+  setText(authElements.resetError, '');
+  setText(authElements.updateError, '');
 }
 
 async function refreshHistory() {
@@ -160,7 +183,7 @@ async function applySession(session) {
   }
 
   const user = session.user;
-  const displayName = user.user_metadata?.display_name?.trim() || user.email?.split('@')[0] || 'Local profile';
+  const displayName = user.user_metadata?.display_name?.trim() || user.email?.split('@')[0] || 'Account';
   setText(authElements.accountName, displayName);
   setText(authElements.accountEmail, user.email || '');
   setText(authElements.accountAvatar, displayName.slice(0, 1).toUpperCase());
@@ -201,9 +224,28 @@ async function beginHandoffVaultSave(credential) {
 }
 
 async function initializeAuth() {
+  if (!authConfiguration.configured) {
+    authElements.configurationNotice.hidden = false;
+    await applySession(null);
+    setText(authElements.loginError, 'Add the Supabase URL and public key.');
+    authElements.loginForm.querySelector('[type="submit"]').disabled = true;
+    authElements.signupForm.querySelector('[type="submit"]').disabled = true;
+    return;
+  }
+  authElements.configurationNotice.hidden = true;
   try {
-    await applySession(await getSession());
+    const callback = await processAuthCallback();
+    if (callback?.event === 'PASSWORD_RECOVERY') {
+      authElements.view.hidden = false;
+      authElements.app.hidden = true;
+      setAuthMode('update');
+      $('#new-password').focus();
+      return;
+    }
+    await applySession(callback?.session || await getSession());
+    if (callback?.event === 'SIGNED_IN') showToast('Email verified.');
   } catch (error) {
+    await applySession(null);
     setText(authElements.loginError, authErrorMessage(error));
   }
 }
@@ -221,6 +263,7 @@ authElements.loginForm.addEventListener('submit', async (event) => {
   try {
     const data = await signIn({ email: $('#login-email').value, password: $('#login-password').value });
     $('#login-password').value = '';
+    setText(authElements.status, '');
     await applySession(data.session);
   } catch (error) {
     setText(authElements.loginError, authErrorMessage(error));
@@ -236,16 +279,70 @@ authElements.signupForm.addEventListener('submit', async (event) => {
   const submit = authElements.signupForm.querySelector('[type="submit"]');
   submit.disabled = true;
   try {
-    const data = await signUp({
+    await signUp({
       name: $('#signup-name').value,
       email: $('#signup-email').value,
       password: $('#signup-password').value
     });
     $('#signup-password').value = '';
-    await applySession(data.session);
-    showToast('Local profile created on this browser.');
+    $('#login-email').value = $('#signup-email').value.trim();
+    setAuthMode('login');
+    setText(authElements.status, 'Check your email to verify your account.');
   } catch (error) {
     setText(authElements.signupError, authErrorMessage(error));
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+$('#forgot-password').addEventListener('click', () => {
+  $('#reset-email').value = $('#login-email').value.trim();
+  setText(authElements.status, '');
+  setAuthMode('reset');
+  $('#reset-email').focus();
+});
+
+$('#reset-back').addEventListener('click', () => {
+  setText(authElements.status, '');
+  setAuthMode('login');
+});
+
+authElements.resetForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  setText(authElements.resetError, '');
+  if (!authElements.resetForm.reportValidity()) return;
+  const submit = authElements.resetForm.querySelector('[type="submit"]');
+  submit.disabled = true;
+  try {
+    await resetPasswordForEmail($('#reset-email').value);
+    setAuthMode('login');
+    setText(authElements.status, 'If the account exists, check your email.');
+  } catch (error) {
+    setText(authElements.resetError, authErrorMessage(error));
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+authElements.updateForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  setText(authElements.updateError, '');
+  if (!authElements.updateForm.reportValidity()) return;
+  if ($('#new-password').value !== $('#confirm-new-password').value) {
+    setText(authElements.updateError, 'Passwords do not match.');
+    return;
+  }
+  const submit = authElements.updateForm.querySelector('[type="submit"]');
+  submit.disabled = true;
+  try {
+    const session = await updatePassword($('#new-password').value);
+    $('#new-password').value = '';
+    $('#confirm-new-password').value = '';
+    setText(authElements.status, '');
+    await applySession(session);
+    showToast('Password updated.');
+  } catch (error) {
+    setText(authElements.updateError, authErrorMessage(error));
   } finally {
     submit.disabled = false;
   }
@@ -815,7 +912,7 @@ elements.confirmDialog.addEventListener('close', () => {
         await clearHistory();
         historyRecords = [];
         renderHistory();
-        showToast('All history for this local profile was cleared.');
+        showToast('Local history cleared.');
       } catch {
         showToast('History could not be cleared.');
       }

@@ -17,8 +17,11 @@ const manifest = JSON.parse(await readFile(resolve(extensionDirectory, 'manifest
 assert(manifest.manifest_version === 3, 'The extension must use Manifest V3.');
 assert(!manifest.permissions || manifest.permissions.length === 0, 'Unexpected browser permission requested.');
 assert(
-  JSON.stringify(manifest.host_permissions) === JSON.stringify(['https://api.pwnedpasswords.com/*']),
-  'The extension may only request the HIBP endpoint host permission.'
+  JSON.stringify(manifest.host_permissions) === JSON.stringify([
+    'https://api.pwnedpasswords.com/*',
+    'https://*.supabase.co/*'
+  ]),
+  'The extension may only request HIBP and Supabase host permissions.'
 );
 
 await Promise.all([
@@ -36,4 +39,4 @@ assert(!/<link\b[^>]*\bhref=["']https?:/iu.test(indexHtml), 'Remote stylesheets 
 assert(!/<script\b[^>]*\bsrc=["']https?:/iu.test(popupHtml), 'Remote popup scripts are not allowed.');
 assert(!/<link\b[^>]*\bhref=["']https?:/iu.test(popupHtml), 'Remote popup stylesheets are not allowed.');
 
-console.log('Extension package validated: compact popup, Manifest V3, local code only, HIBP-only host access.');
+console.log('Extension package validated: compact popup, Manifest V3, local code, HIBP and Supabase host access.');

@@ -16,7 +16,7 @@ describe('privacy-safe persistence and exports', () => {
     breachStatus: 'not-found', password: 'Never-store-this-demo', hash: 'ABCDEF', fragment: 'Never'
   };
 
-  it('stores only allowlisted history under the active local profile', async () => {
+  it('stores only allowlisted history under the active account ID', async () => {
     const storage = new MemoryStorage();
     await addHistoryRecord(unsafe, { storage, userId: 'profile-a' });
     const [record] = await getHistory({ storage, userId: 'profile-a' });

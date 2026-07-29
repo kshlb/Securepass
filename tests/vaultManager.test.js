@@ -57,7 +57,7 @@ describe('optional encrypted local vault', () => {
     });
   });
 
-  it('updates, deletes, and isolates entries by local profile', async () => {
+  it('updates, deletes, and isolates entries by account ID', async () => {
     const storage = new MemoryStorage();
     const profileA = { storage, userId: 'profile-a' };
     const profileB = { storage, userId: 'profile-b' };

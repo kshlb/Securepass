@@ -28,11 +28,13 @@ logged, added to a URL, or exported.
 
 ## Network behavior
 
-Local profile creation, login, logout, analysis, generation, vault operations,
-ADU name checking, credential encryption, and history do not make network
-requests. Opening the phone receiver loads the published SecurePass site, but
-the encrypted URL fragment is not included in the HTTP request. The only
-credential-analysis request is the optional HIBP range lookup:
+Account signup, login, email verification, logout, and password recovery use
+the configured Supabase Auth project. Supabase receives the account email,
+display name, authentication requests, and session tokens. Analysis,
+generation, vault operations, ADU name checking, credential encryption, and
+history remain local. Opening the phone receiver loads the published
+SecurePass site, but the encrypted URL fragment is not included in the HTTP
+request. The only credential-analysis request is the optional HIBP range lookup:
 
 ```text
 GET https://api.pwnedpasswords.com/range/{FIVE_CHARACTER_PREFIX}
@@ -47,13 +49,13 @@ The single-password analyzer calls HIBP only after explicit submission. Batch
 file scanning never performs HIBP lookups, preventing imported credentials
 from creating large or unexpected network request sets.
 
-## Local profiles and history
+## Accounts and history
 
-Each profile record contains a random ID, local display name, local email label,
-random salt, PBKDF2-SHA-256 verifier, and creation time. The plaintext profile
-password is not persisted. The current profile ID is stored in session storage.
+Supabase provides the verified user ID, email, display name, and authentication
+session. SecurePass uses that user ID only to separate local history and vault
+records in the current browser.
 
-History is keyed by local profile ID and contains only:
+History is keyed locally by the verified account user ID and contains only:
 
 - random record ID and timestamp;
 - password/passphrase mode and character length;
@@ -66,12 +68,13 @@ hashes, hash fragments, detected pattern text, or clipboard data. Users can
 delete one record or permanently clear the current profile's history.
 
 Local storage is not a security boundary. Anyone controlling the browser
-profile or device may inspect or alter it. Profiles do not synchronize and
-cannot be recovered after browser data is cleared.
+profile or device may inspect or alter local history and vault ciphertext.
+The account can be recovered by email, but local records do not synchronize
+and cannot be recovered after browser data is cleared.
 
 ## Optional encrypted vault
 
-The password vault is disabled until a signed-in local profile explicitly
+The password vault is disabled until a signed-in account explicitly
 activates it. Activation uses a separate vault password of at least 12
 characters. SecurePass derives a non-exportable 256-bit AES key using
 PBKDF2-SHA-256 with a random 16-byte salt and 310,000 iterations. Vault payloads
@@ -84,7 +87,7 @@ passwords are all inside the ciphertext. The key and decrypted payload remain
 only in memory while the vault is unlocked. SecurePass locks it on sign-out,
 reload, an explicit lock action, or after five minutes without vault activity.
 
-Vault entries are isolated by local profile ID and are never included in
+Vault entries are isolated by account user ID and are never included in
 analysis history, batch results, JSON reports, or PDF reports. The vault
 password is never stored and cannot be recovered. Encryption protects the
 persisted vault, but it cannot protect entries from malware, a compromised
@@ -121,9 +124,9 @@ associate credentials with the website currently being visited.
 
 The recipient may instead choose **Save in SecurePass**. The decrypted
 credential stays only in JavaScript memory while the recipient creates or
-opens a local profile. SecurePass persists it only after the separate encrypted
+opens an account. SecurePass persists it only after the separate encrypted
 vault is activated or unlocked. The resulting entry is encrypted and stored
-locally under that profile; it does not sync to another browser or device.
+locally under that account ID; it does not sync to another browser or device.
 
 This is a short-lived encrypted transfer, not a server-enforced one-time secret.
 The four-digit PIN is easier to communicate but is materially less resistant
@@ -141,5 +144,6 @@ credentials, hashes, prefixes, and suffixes. Reset cancels active breach
 lookups and clears credential fields. Optional timers clear analyzed input.
 Clipboard access occurs only after the user selects Copy.
 
-Hosting providers and HIBP may keep normal operational access logs. SecurePass
-contains no analytics, advertising, trackers, or account backend.
+Hosting providers, Supabase, the configured email provider, and HIBP may keep
+normal operational access logs. SecurePass contains no analytics, advertising,
+or trackers.

@@ -7,7 +7,7 @@
     <meta name="color-scheme" content="dark light" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
     <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=()" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.pwnedpasswords.com; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.pwnedpasswords.com https://*.supabase.co; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" />
     <meta name="description" content="Privacy-focused local password strength, security policy, and known breach exposure analysis." />
     <title>SecurePass — Password Policy &amp; Breach Analyzer</title>
     <link rel="stylesheet" href="/src/styles.css" />
@@ -52,12 +52,12 @@
             <span><strong>SecurePass</strong></span>
           </a>
           <div class="auth-copy">
-            <h1 id="auth-title">Local profile</h1>
-            <p>Stored on this browser.</p>
+            <h1 id="auth-title">Account</h1>
+            <p>Verified email.</p>
           </div>
           <ul class="auth-promises" aria-label="Privacy promises">
             <li><span aria-hidden="true">01</span><div><strong>Passwords stay local</strong><small>Your analyzed and generated credentials never enter your account history.</small></div></li>
-            <li><span aria-hidden="true">02</span><div><strong>History is profile-scoped</strong><small>Each local profile sees only its own sanitized records in this browser.</small></div></li>
+            <li><span aria-hidden="true">02</span><div><strong>History stays local</strong><small>Each account sees only its browser-local records.</small></div></li>
             <li><span aria-hidden="true">03</span><div><strong>You stay in control</strong><small>Export results or permanently clear this profile's local history.</small></div></li>
           </ul>
         </div>
@@ -65,9 +65,13 @@
         <div class="auth-card">
           <div class="handoff-auth-notice" id="handoff-auth-notice" hidden>
             <strong>Save your received password</strong>
-            <p>Sign up or log in to save it locally.</p>
+            <p>Sign up or log in.</p>
           </div>
-          <div class="auth-tabs" role="tablist" aria-label="Local profile access">
+          <div class="handoff-auth-notice" id="auth-config-notice" hidden>
+            <strong>Account setup required</strong>
+            <p>Add the Supabase project settings.</p>
+          </div>
+          <div class="auth-tabs" id="auth-tabs" role="tablist" aria-label="Account access">
             <button type="button" role="tab" id="login-tab" aria-controls="login-panel" aria-selected="true" class="active" data-auth-mode="login">Log in</button>
             <button type="button" role="tab" id="signup-tab" aria-controls="signup-panel" aria-selected="false" data-auth-mode="signup">Sign up</button>
           </div>
@@ -77,26 +81,46 @@
             <label for="login-email">Email address</label>
             <input id="login-email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" />
             <label for="login-password">Password</label>
-            <input id="login-password" type="password" autocomplete="current-password" minlength="12" required placeholder="Your local profile password" />
-            <div class="auth-form-row"><span class="remember-note"><span class="secure-dot" aria-hidden="true"></span> Local session</span><span class="local-only-note">No recovery</span></div>
+            <input id="login-password" type="password" autocomplete="current-password" minlength="12" required placeholder="Your password" />
+            <div class="auth-form-row"><span class="remember-note"><span class="secure-dot" aria-hidden="true"></span> Verified email</span><button class="text-button" id="forgot-password" type="button">Forgot password?</button></div>
             <p class="field-message error" id="login-error" role="alert"></p>
             <button class="button primary auth-submit" type="submit">Log in</button>
           </form>
 
           <form id="signup-panel" class="auth-form" role="tabpanel" aria-labelledby="signup-tab" novalidate hidden>
-            <div><h2>Sign up</h2><p>Local to this browser.</p></div>
+            <div><h2>Sign up</h2><p>Verify your email.</p></div>
             <label for="signup-name">Display name</label>
             <input id="signup-name" type="text" autocomplete="name" minlength="2" maxlength="60" required placeholder="How should we address you?" />
             <label for="signup-email">Email address</label>
             <input id="signup-email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" />
-            <label for="signup-password">Local profile password</label>
+            <label for="signup-password">Password</label>
             <input id="signup-password" type="password" autocomplete="new-password" minlength="12" required aria-describedby="signup-password-help" placeholder="At least 12 characters" />
-            <p class="microcopy" id="signup-password-help">12+ characters. No recovery.</p>
+            <p class="microcopy" id="signup-password-help">12+ characters.</p>
             <p class="field-message error" id="signup-error" role="alert"></p>
-            <p class="auth-consent">Clearing browser data removes this profile.</p>
-            <button class="button primary auth-submit" type="submit">Create profile</button>
+            <p class="auth-consent">Check your email to activate.</p>
+            <button class="button primary auth-submit" type="submit">Create account</button>
           </form>
-          <p class="auth-provider">Local to this browser.</p>
+
+          <form id="reset-password-panel" class="auth-form" novalidate hidden>
+            <div><h2>Reset password</h2><p>Receive a reset link.</p></div>
+            <label for="reset-email">Email address</label>
+            <input id="reset-email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" />
+            <p class="field-message error" id="reset-error" role="alert"></p>
+            <div class="button-row"><button class="button primary" type="submit">Send reset email</button><button class="button secondary" id="reset-back" type="button">Back</button></div>
+          </form>
+
+          <form id="update-password-panel" class="auth-form" novalidate hidden>
+            <div><h2>New password</h2></div>
+            <label for="new-password">Password</label>
+            <input id="new-password" type="password" autocomplete="new-password" minlength="12" required placeholder="At least 12 characters" />
+            <label for="confirm-new-password">Confirm password</label>
+            <input id="confirm-new-password" type="password" autocomplete="new-password" minlength="12" required />
+            <p class="field-message error" id="update-password-error" role="alert"></p>
+            <button class="button primary auth-submit" type="submit">Update password</button>
+          </form>
+
+          <p class="field-message" id="auth-status" role="status"></p>
+          <p class="auth-provider">Online account · Passwords stay local</p>
         </div>
       </div>
     </section>
@@ -522,7 +546,7 @@
 
     <footer><span>SecurePass</span><p>Estimates only.</p><span>Local · No tracking</span></footer>
 
-    <dialog id="confirm-dialog" aria-labelledby="dialog-title"><form method="dialog"><h2 id="dialog-title">Clear local history?</h2><p>This permanently removes all sanitized history records for the current local profile. The profile remains available.</p><div class="button-row"><button class="button secondary" value="cancel">Cancel</button><button class="button danger" value="confirm">Clear history</button></div></form></dialog>
+    <dialog id="confirm-dialog" aria-labelledby="dialog-title"><form method="dialog"><h2 id="dialog-title">Clear local history?</h2><p>This removes the current account's history from this browser.</p><div class="button-row"><button class="button secondary" value="cancel">Cancel</button><button class="button danger" value="confirm">Clear history</button></div></form></dialog>
     <dialog id="vault-confirm-dialog" aria-labelledby="vault-confirm-title"><form method="dialog"><h2 id="vault-confirm-title">Delete vault item?</h2><p id="vault-confirm-copy">This encrypted item will be permanently removed.</p><div class="button-row"><button class="button secondary" value="cancel">Cancel</button><button class="button danger" id="vault-confirm-action" value="confirm">Delete</button></div></form></dialog>
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     </div>
