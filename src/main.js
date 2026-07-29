@@ -475,8 +475,8 @@ elements.form.addEventListener('reset', () => {
     $('#generated-passphrase').value = '';
     setText($('#password-generated-stats'), 'No password generated.');
     setText($('#passphrase-generated-stats'), 'No passphrase generated.');
-    elements.customPolicy.hidden = true;
-    elements.aduPolicy.hidden = true;
+    elements.customPolicy.hidden = elements.policySelect.value !== 'custom';
+    elements.aduPolicy.hidden = elements.policySelect.value !== 'adu';
     handoffUI.clear();
     resetResults();
   }, 0);
@@ -493,10 +493,12 @@ elements.togglePassword.addEventListener('click', () => {
   elements.capsWarning.hidden = !event.getModifierState?.('CapsLock');
 }));
 
-elements.policySelect.addEventListener('change', () => {
+function syncAnalysisPolicyContext() {
   elements.customPolicy.hidden = elements.policySelect.value !== 'custom';
   elements.aduPolicy.hidden = elements.policySelect.value !== 'adu';
-});
+}
+
+elements.policySelect.addEventListener('change', syncAnalysisPolicyContext);
 
 elements.customPolicy.addEventListener('change', persistCustomPolicy);
 
@@ -828,6 +830,7 @@ globalThis.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('cha
 });
 
 loadCustomPolicy();
+syncAnalysisPolicyContext();
 setText($('#wordlist-count'), COMMON_PASSWORD_SOURCE.entries.toLocaleString());
 renderHistory();
 resetResults();

@@ -21,9 +21,9 @@
   --warning-soft: #3b3019;
   --danger: #ff8b86;
   --danger-soft: #3d1e1d;
-  --shadow: 0 24px 70px rgb(0 0 0 / 24%);
-  --shadow-soft: 0 12px 35px rgb(0 0 0 / 14%);
-  --radius: 20px;
+  --shadow: none;
+  --shadow-soft: none;
+  --radius: 14px;
 }
 
 [data-theme='light'] {
@@ -49,8 +49,8 @@
   --warning-soft: #fff2d1;
   --danger: #b52c32;
   --danger-soft: #fde8e8;
-  --shadow: 0 24px 70px rgb(42 32 37 / 12%);
-  --shadow-soft: 0 10px 28px rgb(42 32 37 / 8%);
+  --shadow: none;
+  --shadow-soft: none;
 }
 
 * { box-sizing: border-box; }
@@ -485,6 +485,36 @@ dialog p { color: var(--muted); font-size: .8rem; }
 .toast { position: fixed; right: 1.1rem; bottom: 1.1rem; z-index: 100; max-width: 340px; padding: .8rem .95rem; border: 1px solid var(--line-strong); border-radius: 11px; color: var(--text); background: var(--surface-raised); box-shadow: var(--shadow); font-size: .76rem; animation: toast-in .25s ease both; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 3px; }
+
+.handoff-receiver, .auth-view { background: var(--bg); }
+.handoff-receiver-card { border-radius: 14px; }
+.auth-view { display: grid; align-items: center; }
+.auth-layout { grid-template-columns: 1fr; width: min(560px, 100%); min-height: 0; border-radius: 14px; }
+.auth-intro { gap: 1rem; padding: 1.5rem; border-right: 0; border-bottom: 1px solid var(--line); background: var(--surface); }
+.auth-copy { margin: 0; }
+.auth-copy h1 { margin: .75rem 0 .5rem; font-size: clamp(1.8rem, 5vw, 2.4rem); letter-spacing: -.04em; }
+.auth-copy p { font-size: .8rem; }
+.auth-promises { display: none; }
+.auth-card { margin: 0; padding: 1.5rem; border: 0; border-radius: 0; background: var(--surface); }
+.auth-tabs button.active, .brand-mark, .button.primary, .dropzone-icon, .vault-lock-mark { background: var(--accent); box-shadow: none; }
+.site-header { background: var(--bg); backdrop-filter: none; }
+.brand-mark { border-radius: 9px; }
+.top-tabs { border-radius: 10px; box-shadow: none; }
+.top-tab { border-radius: 7px; transition: color .15s ease, background-color .15s ease; }
+.top-tab:hover, .button:hover, .hero-action:hover, .input-card:hover, .score-card:hover, .generator-card:hover, .file-dropzone:hover, .file-dropzone.dragging { transform: none; box-shadow: none; }
+.hero { max-width: 760px; padding: 2.8rem 0 2.2rem; }
+.hero h1 { margin: .9rem 0 .75rem; font-size: clamp(2.35rem, 6vw, 4.2rem); font-weight: 650; line-height: 1; letter-spacing: -.05em; }
+.hero > p { font-size: .95rem; }
+.trust-row, .hero-action { display: none; }
+.kicker, .eyebrow, .form-heading > span, .card-index { display: none; }
+.workspace { padding: 2rem 0 3.5rem; }
+.workspace-panel.active, .results-dashboard, .credential-handoff, .batch-results, .toast { animation: none; }
+.input-card, .score-card, .generator-card { transition: border-color .15s ease; }
+.score-card, .adu-policy-context, .generator-policy-bar, .handoff-heading, .file-dropzone, .batch-guide, .vault-toolbar { background: var(--surface); }
+.button.primary { border-color: var(--accent); }
+.button.primary:hover { box-shadow: none; }
+.status-pill { border-radius: 8px; background: var(--surface); }
+.generator-policy-bar, .file-dropzone { box-shadow: none; }
 
 @media (max-width: 920px) {
   .auth-layout { grid-template-columns: 1fr; }

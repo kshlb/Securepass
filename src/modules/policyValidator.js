@@ -8,7 +8,7 @@ export const POLICY_PRESETS = {
   administrator: { name: 'Administrator', minLength: 16, requireUppercase: true, requireLowercase: true, requireNumbers: true, requireSpecial: true, minEntropy: 75, blockKeyboard: true, blockCommon: true, blockBreached: true },
   passphrase: { name: 'Passphrase', minLength: 20, minWords: 4, noRepeatedWords: true, blockCommon: true, blockBreached: true },
   adu: {
-    name: 'ADU helpdesk', minLength: 12, maxLength: 64, requireUppercase: true,
+    name: 'ADU helpdesk', minLength: 10, maxLength: 64, requireUppercase: true,
     requireLowercase: true, requireNumbers: true, requireSpecial: true,
     blockSequences: true, blockKeyboard: true, blockCommon: true,
     blockBreached: true, blockPersonalNames: true

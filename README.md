@@ -14,8 +14,10 @@ profiles. It has no account server, analytics, or trackers.
 
 - Local password and passphrase strength analysis with transparent factors.
 - Basic, corporate, administrator, passphrase, and custom policy presets.
-- ADU helpdesk policy with first-name and last-name exclusion, including
-  common leet-style substitutions and separated spelling.
+- Default ADU helpdesk policy with first-name and last-name exclusion,
+  including common leet-style substitutions and separated spelling. It
+  requires at least 10 characters, uppercase, lowercase, a number, and a
+  special character.
 - Local comparison against the first 100,000 unique normalized RockYou passwords.
 - Local batch auditing for modern Excel (`.xlsx`), Word (`.docx`), CSV, and TXT files.
 - Optional HIBP Pwned Passwords range checks using k-anonymity.
@@ -28,7 +30,7 @@ profiles. It has no account server, analytics, or trackers.
 - Vault lock/unlock controls, five-minute inactivity locking, search, secure
   generation, and local entry management.
 - Five-minute encrypted credential handoff through a locally generated QR code.
-- Phone receiver view with a separate 8-character handoff code, local
+- Phone receiver view with a separate 4-digit handoff PIN, local
   decryption, copy, share, and automatic clearing.
 - Sanitized, profile-scoped local history that never stores credentials or hashes.
 - Sanitized JSON and PDF exports.
@@ -71,7 +73,15 @@ reports, or handoff payloads.
 Credential handoff uses PBKDF2-SHA-256 and AES-256-GCM to encrypt the generated
 password locally. The QR code contains an HTTPS link with ciphertext in its URL
 fragment, not the plaintext password or separate handoff code. The receiving
-browser decrypts locally after the student enters the 8-character code.
+browser decrypts locally after the student enters the 4-digit PIN.
+
+After decryption, the recipient can optionally choose **Save in SecurePass**.
+The credential remains only in page memory while the recipient creates or
+opens a browser-local profile. SecurePass then guides them to activate or
+unlock the separate encrypted vault and saves the received entry
+automatically. The existing vault **Edit** action can replace the password
+later. Profiles and vault entries remain limited to that browser and device;
+they do not become online accounts or sync elsewhere.
 
 Outside an explicitly activated vault, SecurePass never stores or exports
 analyzed passwords, passphrases, generated credentials, complete hashes, hash
@@ -173,6 +183,10 @@ index.html               Application shell
 - Handoff expiry is enforced by the receiving application, but screenshots,
   copied links, recipient sharing, or a compromised device remain outside
   SecurePass's control.
+- A 4-digit handoff PIN has only 10,000 possibilities and is intended for a
+  short, in-person five-minute transfer. It is less resistant to offline
+  guessing than the previous 8-character code and must be communicated
+  separately from the QR/link.
 - SecurePass cannot silently save a password for another website. The student
   must copy it into the correct service and approve saving it in their phone's
   password manager.
