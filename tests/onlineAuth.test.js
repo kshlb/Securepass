@@ -3,11 +3,9 @@ import {
   AUTH_SESSION_KEY,
   getSession,
   processAuthCallback,
-  resetPasswordForEmail,
   signIn,
   signOut,
-  signUp,
-  updatePassword
+  signUp
 } from '../src/modules/authManager.js';
 
 class MemoryStorage {
@@ -86,41 +84,34 @@ describe('verified online accounts', () => {
     expect(storage.getItem(AUTH_SESSION_KEY)).toBeNull();
   });
 
-  it('supports reset emails and password recovery callbacks', async () => {
+  it('accepts verified email callbacks and rejects recovery callbacks', async () => {
     const storage = new MemoryStorage();
     const verifiedUser = {
       id: 'user-2',
-      email: 'reset@example.com',
+      email: 'verified@example.com',
       email_confirmed_at: '2026-07-29T00:00:00.000Z',
-      user_metadata: { display_name: 'Reset User' }
+      user_metadata: { display_name: 'Verified User' }
     };
-    const fetchImpl = vi.fn(async (url, options) => {
-      if (url.includes('/recover?')) {
-        expect(JSON.parse(options.body).email).toBe('reset@example.com');
-        return response({});
-      }
-      if (url.endsWith('/auth/v1/user') && options.method === 'PUT') {
-        expect(JSON.parse(options.body).password).toBe('Updated-password!2026');
-        return response(verifiedUser);
-      }
+    const fetchImpl = vi.fn(async (url) => {
       if (url.endsWith('/auth/v1/user')) return response(verifiedUser);
       return response({}, 404);
     });
     const location = {
-      href: 'https://kshlb.github.io/Securepass/#access_token=recovery-access&refresh_token=recovery-refresh&expires_in=3600&type=recovery',
-      hash: '#access_token=recovery-access&refresh_token=recovery-refresh&expires_in=3600&type=recovery',
+      href: 'https://kshlb.github.io/Securepass/#access_token=verified-access&refresh_token=verified-refresh&expires_in=3600&type=signup',
+      hash: '#access_token=verified-access&refresh_token=verified-refresh&expires_in=3600&type=signup',
       pathname: '/Securepass/',
       search: ''
     };
     const history = { replaceState: vi.fn() };
     const options = { ...configuration, storage, fetchImpl, location, history };
 
-    await resetPasswordForEmail('RESET@example.com', options);
     const callback = await processAuthCallback(options);
-    expect(callback.event).toBe('PASSWORD_RECOVERY');
+    expect(callback.event).toBe('SIGNED_IN');
     expect(history.replaceState).toHaveBeenCalledWith(null, '', '/Securepass/');
+    expect(storage.getItem(AUTH_SESSION_KEY)).toContain('verified-access');
 
-    const session = await updatePassword('Updated-password!2026', options);
-    expect(session.user.id).toBe('user-2');
+    location.href = 'https://kshlb.github.io/Securepass/#access_token=recovery-access&refresh_token=recovery-refresh&expires_in=3600&type=recovery';
+    location.hash = '#access_token=recovery-access&refresh_token=recovery-refresh&expires_in=3600&type=recovery';
+    await expect(processAuthCallback(options)).rejects.toThrow('password-recovery-disabled');
   });
 });

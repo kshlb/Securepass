@@ -1,6 +1,6 @@
 {
   "name": "securepass",
-  "version": "1.9.0",
+  "version": "1.9.4",
   "private": true,
   "type": "module",
   "description": "Privacy-first password analysis, ADU helpdesk policy, encrypted handoff, vault, and breach-exposure workspace.",

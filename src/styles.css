@@ -128,8 +128,7 @@ a { color: inherit; }
 .auth-form > div:first-child p { margin: 0 0 1.6rem; color: var(--muted); font-size: .76rem; }
 .auth-form > label { margin: .75rem 0 .4rem; color: var(--muted); font-size: .72rem; }
 .auth-form input { width: 100%; }
-.auth-form-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .8rem; }
-.remember-note { display: flex; align-items: center; gap: .4rem; color: var(--subtle); font-size: .67rem; }
+.remember-note { display: flex; align-items: center; gap: .4rem; margin-top: .8rem; color: var(--subtle); font-size: .67rem; }
 .local-only-note { color: var(--subtle); font-size: .67rem; white-space: nowrap; }
 .secure-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 4px var(--success-soft); }
 .text-button { padding: .3rem; border: 0; color: var(--accent); background: transparent; cursor: pointer; font-size: .7rem; font-weight: 720; }
@@ -581,7 +580,6 @@ dialog p { color: var(--muted); font-size: .8rem; }
   .auth-intro { gap: 1.5rem; }
   .auth-promises li:nth-child(n + 3) { display: none; }
   .auth-card { padding: 1rem; }
-  .auth-form-row { align-items: flex-start; flex-direction: column; gap: .35rem; }
   .brand > span:last-child { display: none; }
   .header-actions { gap: .3rem; }
   .account-control { padding-left: .3rem; }

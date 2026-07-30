@@ -28,7 +28,7 @@ logged, added to a URL, or exported.
 
 ## Network behavior
 
-Account signup, login, email verification, logout, and password recovery use
+Account signup, login, email verification, and logout use
 the configured Supabase Auth project. Supabase receives the account email,
 display name, authentication requests, and session tokens. Analysis,
 generation, vault operations, ADU name checking, credential encryption, and
@@ -112,15 +112,16 @@ username, and five-minute expiry are encrypted with a fresh 12-byte
 initialization vector.
 
 The QR image contains an HTTPS link with the encrypted envelope in the URL
-fragment. It does not contain the plaintext password or the separate handoff
-code. SecurePass does not store a receiver identifier.
+fragment. It does not contain the plaintext password or handoff code.
+SecurePass does not store a receiver identifier. The WhatsApp action creates a
+message containing the encrypted link and PIN, but not the plaintext password.
 
-The recipient enters the separately communicated code on the public SecurePass
-receiver. Decryption happens in that browser, the fragment is removed after a
-successful open, and the decrypted view clears at expiry or on request. The
-recipient may explicitly copy or share the credential. SecurePass cannot
-silently save a password for another website because browser password managers
-associate credentials with the website currently being visited.
+The recipient enters the PIN on the public SecurePass receiver. Decryption
+happens in that browser, the fragment is removed after a successful open, and
+the decrypted view clears at expiry or on request. The recipient may explicitly
+copy or share the credential. SecurePass cannot silently save a password for
+another website because browser password managers associate credentials with
+the website currently being visited.
 
 The recipient may instead choose **Save in SecurePass**. The decrypted
 credential stays only in JavaScript memory while the recipient creates or
@@ -130,12 +131,11 @@ locally under that account ID; it does not sync to another browser or device.
 
 This is a short-lived encrypted transfer, not a server-enforced one-time secret.
 The four-digit PIN is easier to communicate but is materially less resistant
-to offline guessing than the previous eight-character code. Use it only for an
-in-person five-minute handoff, keep the PIN separate from the QR/link, and
-create a new handoff if that separation may have been lost.
-Someone who obtains both the encrypted QR/link and handoff code can decrypt it,
-and screenshots, carrier metadata, device malware, clipboard tools, and
-recipient actions remain outside SecurePass's control.
+to offline guessing than the previous eight-character code. The WhatsApp
+action sends the encrypted link and PIN together, so anyone who can read that
+message can decrypt the handoff before it expires. Create a new handoff if the
+message may have been exposed. Screenshots, carrier metadata, device malware,
+clipboard tools, and recipient actions remain outside SecurePass's control.
 
 ## Reports and controls
 

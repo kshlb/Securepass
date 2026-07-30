@@ -8,11 +8,9 @@ import {
   authConfiguration,
   getSession,
   processAuthCallback,
-  resetPasswordForEmail,
   signIn,
   signOut,
-  signUp,
-  updatePassword
+  signUp
 } from './modules/authManager.js';
 import { exportAnalysisJSON, exportAnalysisPDF, exportHistoryJSON } from './modules/exportManager.js';
 import { scanCredentialFiles } from './modules/fileScanner.js';
@@ -45,9 +43,8 @@ const elements = {
 };
 const authElements = {
   view: $('#auth-view'), app: $('#app-shell'), loginForm: $('#login-panel'), signupForm: $('#signup-panel'),
-  resetForm: $('#reset-password-panel'), updateForm: $('#update-password-panel'), tabs: $('#auth-tabs'),
-  loginError: $('#login-error'), signupError: $('#signup-error'), resetError: $('#reset-error'),
-  updateError: $('#update-password-error'), status: $('#auth-status'), configurationNotice: $('#auth-config-notice'),
+  tabs: $('#auth-tabs'), loginError: $('#login-error'), signupError: $('#signup-error'),
+  status: $('#auth-status'), configurationNotice: $('#auth-config-notice'),
   accountName: $('#account-name'), accountEmail: $('#account-email'), accountAvatar: $('#account-avatar'),
   signOut: $('#sign-out'), handoffNotice: $('#handoff-auth-notice')
 };
@@ -131,16 +128,14 @@ function authErrorMessage(error) {
   if (code === 'password-too-short' || code.includes('weak_password')) return 'Use at least 12 characters.';
   if (code.includes('over_email_send_rate_limit')) return 'Wait before requesting another email.';
   if (code.includes('storage-unavailable')) return 'Browser storage is unavailable.';
-  if (code === 'password-recovery-session-missing') return 'Open the latest reset link again.';
+  if (code === 'password-recovery-disabled') return 'Password recovery is not available.';
   return 'Account request failed. Try again.';
 }
 
 function setAuthMode(mode) {
   const forms = {
     login: authElements.loginForm,
-    signup: authElements.signupForm,
-    reset: authElements.resetForm,
-    update: authElements.updateForm
+    signup: authElements.signupForm
   };
   Object.entries(forms).forEach(([name, form]) => { form.hidden = name !== mode; });
   authElements.tabs.hidden = !['login', 'signup'].includes(mode);
@@ -152,8 +147,6 @@ function setAuthMode(mode) {
   });
   setText(authElements.loginError, '');
   setText(authElements.signupError, '');
-  setText(authElements.resetError, '');
-  setText(authElements.updateError, '');
 }
 
 async function refreshHistory() {
@@ -235,13 +228,6 @@ async function initializeAuth() {
   authElements.configurationNotice.hidden = true;
   try {
     const callback = await processAuthCallback();
-    if (callback?.event === 'PASSWORD_RECOVERY') {
-      authElements.view.hidden = false;
-      authElements.app.hidden = true;
-      setAuthMode('update');
-      $('#new-password').focus();
-      return;
-    }
     await applySession(callback?.session || await getSession());
     if (callback?.event === 'SIGNED_IN') showToast('Email verified.');
   } catch (error) {
@@ -290,59 +276,6 @@ authElements.signupForm.addEventListener('submit', async (event) => {
     setText(authElements.status, 'Check your email to verify your account.');
   } catch (error) {
     setText(authElements.signupError, authErrorMessage(error));
-  } finally {
-    submit.disabled = false;
-  }
-});
-
-$('#forgot-password').addEventListener('click', () => {
-  $('#reset-email').value = $('#login-email').value.trim();
-  setText(authElements.status, '');
-  setAuthMode('reset');
-  $('#reset-email').focus();
-});
-
-$('#reset-back').addEventListener('click', () => {
-  setText(authElements.status, '');
-  setAuthMode('login');
-});
-
-authElements.resetForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  setText(authElements.resetError, '');
-  if (!authElements.resetForm.reportValidity()) return;
-  const submit = authElements.resetForm.querySelector('[type="submit"]');
-  submit.disabled = true;
-  try {
-    await resetPasswordForEmail($('#reset-email').value);
-    setAuthMode('login');
-    setText(authElements.status, 'If the account exists, check your email.');
-  } catch (error) {
-    setText(authElements.resetError, authErrorMessage(error));
-  } finally {
-    submit.disabled = false;
-  }
-});
-
-authElements.updateForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  setText(authElements.updateError, '');
-  if (!authElements.updateForm.reportValidity()) return;
-  if ($('#new-password').value !== $('#confirm-new-password').value) {
-    setText(authElements.updateError, 'Passwords do not match.');
-    return;
-  }
-  const submit = authElements.updateForm.querySelector('[type="submit"]');
-  submit.disabled = true;
-  try {
-    const session = await updatePassword($('#new-password').value);
-    $('#new-password').value = '';
-    $('#confirm-new-password').value = '';
-    setText(authElements.status, '');
-    await applySession(session);
-    showToast('Password updated.');
-  } catch (error) {
-    setText(authElements.updateError, authErrorMessage(error));
   } finally {
     submit.disabled = false;
   }

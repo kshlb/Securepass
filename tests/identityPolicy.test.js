@@ -5,12 +5,29 @@ import { POLICY_PRESETS, validatePolicy } from '../src/modules/policyValidator.j
 
 describe('ADU identity exclusions', () => {
   const identity = { firstName: 'Mohamed', lastName: 'Al Nuaimi' };
+  const leetAlphabet = {
+    a: '@', b: '|3', c: '(', d: '|)', e: '3', f: '|=', g: '6',
+    h: '#', i: '!', j: '_|', k: '|<', l: '|', m: '/\\/\\',
+    n: '/\\/', o: '0', p: '|*', q: '0_', r: '|2', s: '$',
+    t: '+', u: '|_|', v: '\\/', w: '\\/\\/', x: '%', y: "'/", z: '2'
+  };
 
   it('detects direct, separated, case-changed, and leet-style names', () => {
     expect(containsIdentityValue('WelcomeMohamed!44', identity.firstName)).toBe(true);
     expect(containsIdentityValue('M0h4m3d!2026', identity.firstName)).toBe(true);
     expect(containsIdentityValue('Secure-a.l--nuaimi-77', identity.lastName)).toBe(true);
+    expect(containsIdentityValue('SecureK@+!@77', 'Katia')).toBe(true);
+    expect(containsIdentityValue('Secure|<@+!@77', 'Katia')).toBe(true);
     expect(containsPersonalName('Unrelated!Password77', identity)).toBe(false);
+  });
+
+  it('recognizes special-character substitutions for every letter', () => {
+    Object.entries(leetAlphabet).forEach(([letter, replacement]) => {
+      expect(
+        containsIdentityValue(`Prefix-a${replacement}a-Suffix`, `a${letter}a`),
+        `${letter} should match ${replacement}`
+      ).toBe(true);
+    });
   });
 
   it('requires valid first and last names and rejects included names', () => {

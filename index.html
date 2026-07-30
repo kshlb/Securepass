@@ -82,7 +82,7 @@
             <input id="login-email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" />
             <label for="login-password">Password</label>
             <input id="login-password" type="password" autocomplete="current-password" minlength="12" required placeholder="Your password" />
-            <div class="auth-form-row"><span class="remember-note"><span class="secure-dot" aria-hidden="true"></span> Verified email</span><button class="text-button" id="forgot-password" type="button">Forgot password?</button></div>
+            <p class="remember-note"><span class="secure-dot" aria-hidden="true"></span> Verified email</p>
             <p class="field-message error" id="login-error" role="alert"></p>
             <button class="button primary auth-submit" type="submit">Log in</button>
           </form>
@@ -99,24 +99,6 @@
             <p class="field-message error" id="signup-error" role="alert"></p>
             <p class="auth-consent">Check your email to activate.</p>
             <button class="button primary auth-submit" type="submit">Create account</button>
-          </form>
-
-          <form id="reset-password-panel" class="auth-form" novalidate hidden>
-            <div><h2>Reset password</h2><p>Receive a reset link.</p></div>
-            <label for="reset-email">Email address</label>
-            <input id="reset-email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com" />
-            <p class="field-message error" id="reset-error" role="alert"></p>
-            <div class="button-row"><button class="button primary" type="submit">Send reset email</button><button class="button secondary" id="reset-back" type="button">Back</button></div>
-          </form>
-
-          <form id="update-password-panel" class="auth-form" novalidate hidden>
-            <div><h2>New password</h2></div>
-            <label for="new-password">Password</label>
-            <input id="new-password" type="password" autocomplete="new-password" minlength="12" required placeholder="At least 12 characters" />
-            <label for="confirm-new-password">Confirm password</label>
-            <input id="confirm-new-password" type="password" autocomplete="new-password" minlength="12" required />
-            <p class="field-message error" id="update-password-error" role="alert"></p>
-            <button class="button primary auth-submit" type="submit">Update password</button>
           </form>
 
           <p class="field-message" id="auth-status" role="status"></p>
@@ -345,7 +327,7 @@
               <p class="microcopy">Use the published HTTPS address.</p>
               <button class="button primary" id="create-handoff" type="button">Create QR</button>
               <p class="field-message error" id="handoff-error" role="alert"></p>
-              <div class="handoff-security-note"><span aria-hidden="true">✓</span><p><strong>Encrypted QR.</strong> Share the PIN separately.</p></div>
+              <div class="handoff-security-note"><span aria-hidden="true">✓</span><p><strong>Encrypted QR.</strong> WhatsApp includes the PIN.</p></div>
             </div>
 
             <div class="handoff-output" id="handoff-output" hidden>
@@ -356,7 +338,7 @@
               <div class="handoff-countdown"><span>Expires in</span><strong id="handoff-countdown">05:00</strong></div>
               <canvas id="handoff-qr" width="360" height="360" aria-label="Encrypted credential handoff QR code"></canvas>
               <p class="microcopy">Scan QR, then enter PIN.</p>
-              <div class="button-row"><a class="button primary" id="share-handoff-whatsapp" target="_blank" rel="noopener noreferrer" aria-label="Share encrypted handoff link on WhatsApp">WhatsApp</a><a class="button secondary" id="preview-handoff" target="_blank" rel="noopener noreferrer">Test receiver</a><button class="button secondary" id="copy-handoff-link" type="button">Copy link</button><button class="button danger" id="clear-handoff" type="button">Clear</button></div>
+              <div class="button-row"><a class="button primary" id="share-handoff-whatsapp" target="_blank" rel="noopener noreferrer" aria-label="Share encrypted handoff link and PIN on WhatsApp">WhatsApp</a><a class="button secondary" id="preview-handoff" target="_blank" rel="noopener noreferrer">Test receiver</a><button class="button secondary" id="copy-handoff-link" type="button">Copy link</button><button class="button danger" id="clear-handoff" type="button">Clear</button></div>
             </div>
           </div>
         </section>

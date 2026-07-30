@@ -185,29 +185,6 @@ export async function getSession(options = {}) {
   }
 }
 
-export async function resetPasswordForEmail(email, options = {}) {
-  await request(`recover?redirect_to=${encodeURIComponent(redirectUrl(options))}`, {
-    ...options,
-    body: { email: normalizeEmail(email) }
-  });
-}
-
-export async function updatePassword(password, options = {}) {
-  if (String(password || '').length < 12) throw new Error('password-too-short');
-  const storage = storageFor(options);
-  const session = readSession(storage);
-  if (!session) throw new Error('password-recovery-session-missing');
-  const user = verifiedUser(await request('user', {
-    ...options,
-    method: 'PUT',
-    token: session.access_token,
-    body: { password: String(password) }
-  }));
-  const updated = writeSession({ ...session, user }, storage);
-  emit('USER_UPDATED', updated);
-  return updated;
-}
-
 export async function processAuthCallback(options = {}) {
   const location = options.location || globalThis.location;
   const parameters = new URLSearchParams(String(location?.hash || '').replace(/^#/u, ''));
@@ -216,6 +193,11 @@ export async function processAuthCallback(options = {}) {
     const history = options.history || globalThis.history;
     history?.replaceState?.(null, '', `${location.pathname}${location.search}`);
     throw new Error(callbackError);
+  }
+  if (parameters.get('type') === 'recovery') {
+    const history = options.history || globalThis.history;
+    history?.replaceState?.(null, '', `${location.pathname}${location.search}`);
+    throw new Error('password-recovery-disabled');
   }
   const accessToken = parameters.get('access_token');
   const refreshToken = parameters.get('refresh_token');
@@ -232,11 +214,10 @@ export async function processAuthCallback(options = {}) {
     token_type: parameters.get('token_type') || 'bearer',
     user
   }, storageFor(options));
-  const event = parameters.get('type') === 'recovery' ? 'PASSWORD_RECOVERY' : 'SIGNED_IN';
   const history = options.history || globalThis.history;
   history?.replaceState?.(null, '', `${location.pathname}${location.search}`);
-  emit(event, session);
-  return Object.freeze({ event, session });
+  emit('SIGNED_IN', session);
+  return Object.freeze({ event: 'SIGNED_IN', session });
 }
 
 export function onAuthStateChange(callback) {

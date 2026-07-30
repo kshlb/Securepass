@@ -138,7 +138,7 @@ export function initCredentialHandoffUI({ showToast, getGeneratedPassword }) {
       activeHandoff = handoff;
       setText(elements.code, handoff.code);
       elements.preview.href = handoff.url;
-      elements.whatsapp.href = createWhatsAppShareUrl(handoff.url);
+      elements.whatsapp.href = createWhatsAppShareUrl(handoff.url, handoff.code);
       elements.output.hidden = false;
       setStatus('Encrypted · Active', 'success');
       updateCountdown();

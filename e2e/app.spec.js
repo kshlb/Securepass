@@ -43,7 +43,7 @@ async function mockNetwork(page) {
       });
       return;
     }
-    if (url.includes('/recover?') || url.endsWith('/logout')) {
+    if (url.endsWith('/logout')) {
       await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
       return;
     }
@@ -77,18 +77,14 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('signs up with verification and requests a password-reset email', async ({ page }) => {
+test('signs up with email verification', async ({ page }) => {
   await page.getByRole('tab', { name: 'Sign up' }).click();
   await page.getByLabel('Display name').fill('Demo User');
   await page.locator('#signup-email').fill('demo@securepass.test');
   await page.locator('#signup-password').fill(ACCOUNT_PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.locator('#auth-status')).toHaveText('Check your email to verify your account.');
-
-  await page.getByRole('button', { name: 'Forgot password?' }).click();
-  await page.locator('#reset-email').fill('demo@securepass.test');
-  await page.getByRole('button', { name: 'Send reset email' }).click();
-  await expect(page.locator('#auth-status')).toHaveText('If the account exists, check your email.');
+  await expect(page.getByRole('button', { name: 'Forgot password?' })).toHaveCount(0);
 });
 
 test('logs in, analyzes under ADU, and stores no credential', async ({ page }) => {
@@ -101,7 +97,7 @@ test('logs in, analyzes under ADU, and stores no credential', async ({ page }) =
   expect(storage).not.toContain(DEMO_PASSWORD);
 });
 
-test('creates an encrypted QR and WhatsApp link without the password or PIN', async ({ page }) => {
+test('creates an encrypted QR and WhatsApp message with the PIN but not the password', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
   await fillGeneratorNames(page);
@@ -114,9 +110,9 @@ test('creates an encrypted QR and WhatsApp link without the password or PIN', as
   const whatsappUrl = await page.locator('#share-handoff-whatsapp').getAttribute('href');
   const message = new URL(whatsappUrl).searchParams.get('text');
   expect(message).toContain('#handoff=');
-  expect(message).toContain('PIN sent separately');
+  expect(message).toContain(`PIN: ${pin}`);
+  expect(message).toContain('Expires in 5 minutes');
   expect(message).not.toContain(generatedPassword);
-  expect(message).not.toContain(pin);
 });
 
 test('keeps local history separate by verified account ID', async ({ page }) => {

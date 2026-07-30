@@ -36,7 +36,7 @@ flowchart LR
 - `policyValidator.js` evaluates presets and custom rules.
 - `fileScanner.js` parses supported files, applies local analysis and policy rules, and returns sanitized metadata without credential values.
 - `passwordGenerator.js` and `passphraseGenerator.js` use rejection-sampled `crypto.getRandomValues()` selections.
-- `authManager.js` connects to Supabase Auth for email verification, login sessions, and password recovery.
+- `authManager.js` connects to Supabase Auth for email verification and login sessions.
 - `historyManager.js` creates an allowlisted record and stores it locally under the active account user ID.
 - `vaultManager.js` owns opt-in vault activation, PBKDF2 key derivation,
   AES-256-GCM encryption, profile isolation, and encrypted entry persistence.
@@ -85,8 +85,8 @@ A generated password can be wrapped in a five-minute handoff. The browser
 creates a 4-digit PIN, random salt, AES-GCM initialization vector, and
 encrypted payload. The QR code receives only an HTTPS URL whose fragment
 contains the ciphertext. URL fragments are not included in normal HTTP
-requests. The separate code must be communicated verbally or through another
-independent channel.
+requests. The WhatsApp action places that encrypted URL and its PIN in one
+message; the plaintext password is never added to the message.
 
 The phone loads the public SecurePass application, derives the key locally,
 decrypts the payload, removes the fragment from its address bar, and clears the

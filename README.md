@@ -15,7 +15,7 @@ accounts. Authentication uses Supabase; credentials and history remain local.
 - Local password and passphrase strength analysis with transparent factors.
 - Basic, corporate, administrator, passphrase, and custom policy presets.
 - Default ADU helpdesk policy with first-name and last-name exclusion,
-  including common leet-style substitutions and separated spelling. It
+  including leet-style substitutions for every letter and separated spelling. It
   requires at least 10 characters, uppercase, lowercase, a number, and a
   special character.
 - Local comparison against the first 100,000 unique normalized RockYou passwords.
@@ -25,12 +25,13 @@ accounts. Authentication uses Supabase; credentials and history remain local.
 - ADU-aware generation that rejects the student's first or last name.
 - Optional memorable-word transformation such as `magic` → `M4g!c`, followed
   by at least eight random padding characters.
-- Verified email signup, online login, and password-reset emails.
+- Verified email signup and online login.
 - An opt-in, account-scoped local password vault using AES-256-GCM encryption.
 - Vault lock/unlock controls, five-minute inactivity locking, search, secure
   generation, and local entry management.
-- Five-minute encrypted credential handoff through QR code or a free WhatsApp share link.
-- Phone receiver view with a separate 4-digit handoff PIN, local
+- Five-minute encrypted credential handoff through QR code or a free WhatsApp
+  message containing the encrypted link and 4-digit PIN.
+- Phone receiver view with 4-digit PIN entry, local
   decryption, copy, share, and automatic clearing.
 - Sanitized, account-scoped local history that never stores credentials or hashes.
 - Sanitized JSON and PDF exports.
@@ -41,8 +42,8 @@ accounts. Authentication uses Supabase; credentials and history remain local.
 
 ## Account model
 
-Supabase Auth handles email confirmation, login sessions, and password-reset
-emails. SecurePass sends the account email, display name, and authentication
+Supabase Auth handles email confirmation and login sessions. SecurePass sends
+the account email, display name, and authentication
 requests to the configured Supabase project. Password analysis, generated
 credentials, sanitized history, and encrypted vault records remain in the
 current browser.
@@ -70,8 +71,9 @@ reports, or handoff payloads.
 
 Credential handoff uses PBKDF2-SHA-256 and AES-256-GCM to encrypt the generated
 password locally. The QR code contains an HTTPS link with ciphertext in its URL
-fragment, not the plaintext password or separate handoff code. The receiving
-browser decrypts locally after the student enters the 4-digit PIN.
+fragment, not the plaintext password or handoff code. The receiving browser
+decrypts locally after the student enters the 4-digit PIN. The WhatsApp action
+puts the encrypted link and PIN in one message, but never the plaintext password.
 
 After decryption, the recipient can optionally choose **Save in SecurePass**.
 The credential remains only in page memory while the recipient creates or
@@ -173,7 +175,7 @@ index.html               Application shell
 ## Security limitations
 
 - Online authentication does not synchronize local history or vault entries.
-- Production verification and reset emails require a reliable SMTP provider.
+- Production verification emails require a reliable SMTP provider.
 - The local vault protects persisted data, but cannot protect secrets while
   unlocked from malware or someone controlling the device or browser profile.
 - A forgotten vault password cannot be recovered or reset.
@@ -185,9 +187,9 @@ index.html               Application shell
   copied links, recipient sharing, or a compromised device remain outside
   SecurePass's control.
 - A 4-digit handoff PIN has only 10,000 possibilities and is intended for a
-  short, in-person five-minute transfer. It is less resistant to offline
-  guessing than the previous 8-character code and must be communicated
-  separately from the QR/link.
+  short, in-person five-minute transfer. The WhatsApp action sends the PIN and
+  encrypted link together for convenience, so anyone who can read that message
+  can open the handoff before it expires.
 - SecurePass cannot silently save a password for another website. The student
   must copy it into the correct service and approve saving it in their phone's
   password manager.

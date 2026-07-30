@@ -59,17 +59,18 @@ describe('encrypted credential handoff', () => {
     }, { now: 3_000_000 })).rejects.toThrow('handoff-receiver-invalid');
   });
 
-  it('shares only the encrypted link through WhatsApp and keeps the PIN separate', async () => {
+  it('shares the encrypted link and PIN through WhatsApp without exposing the password', async () => {
     const handoff = await createCredentialHandoff(input, { now: 4_000_000 });
-    const shareUrl = new URL(createWhatsAppShareUrl(handoff.url));
+    const shareUrl = new URL(createWhatsAppShareUrl(handoff.url, handoff.code));
     const message = shareUrl.searchParams.get('text');
 
     expect(shareUrl.origin).toBe('https://wa.me');
     expect(message).toContain(handoff.url);
-    expect(message).toContain('PIN sent separately');
+    expect(message).toContain(`PIN: ${handoff.code}`);
+    expect(message).toContain('Expires in 5 minutes');
     expect(message).not.toContain(input.password);
     expect(message).not.toContain(input.username);
-    expect(message).not.toContain(handoff.code);
-    expect(() => createWhatsAppShareUrl('https://securepass.example/')).toThrow('handoff-invalid');
+    expect(() => createWhatsAppShareUrl('https://securepass.example/', handoff.code)).toThrow('handoff-invalid');
+    expect(() => createWhatsAppShareUrl(handoff.url, '123')).toThrow('handoff-code-invalid');
   });
 });

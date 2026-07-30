@@ -1,8 +1,7 @@
 # Online account setup
 
-SecurePass uses Supabase Auth for verified email accounts and password-reset
-emails. Password analysis, generated passwords, history, and vault entries
-remain in the browser.
+SecurePass uses Supabase Auth for verified email accounts. Password analysis,
+generated passwords, history, and vault entries remain in the browser.
 
 ## 1. Create the authentication project
 
@@ -47,8 +46,6 @@ pnpm dev
 
 - Signup sends an email confirmation link.
 - Login is rejected until the email is confirmed.
-- **Forgot password?** sends a reset link.
-- The reset link returns to SecurePass and opens the **New password** form.
 - Account email and authentication tokens are handled by Supabase.
 - Password analysis, handoff decryption, history, and the encrypted vault are
   not uploaded to Supabase.

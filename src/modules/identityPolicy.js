@@ -1,14 +1,30 @@
-const LEET_CLASSES = Object.freeze({
-  a: '[a4@]',
-  b: '[b8]',
-  e: '[e3]',
-  g: '[g69]',
-  i: '[i1!|]',
-  l: '[l1!|]',
-  o: '[o0]',
-  s: '[s5$]',
-  t: '[t7]',
-  z: '[z2]'
+const LEET_VARIANTS = Object.freeze({
+  a: ['a', '4', '@', '^'],
+  b: ['b', '8', '13', '|3'],
+  c: ['c', '(', '<', '{', '['],
+  d: ['d', '|)', '[)', 'cl'],
+  e: ['e', '3', '€'],
+  f: ['f', '|=', 'ph'],
+  g: ['g', '6', '9', '&'],
+  h: ['h', '#', '|-|', ']-['],
+  i: ['i', '1', '!', '|'],
+  j: ['j', '_|', '_]'],
+  k: ['k', '|<', '|{'],
+  l: ['l', '1', '!', '|'],
+  m: ['m', '/\\/\\', '|\\/|', '^^'],
+  n: ['n', '/\\/', '|\\|', '~'],
+  o: ['o', '0', '°'],
+  p: ['p', '9', '|*', '|o'],
+  q: ['q', '0_', '(_,)' ],
+  r: ['r', '2', '12', '|2'],
+  s: ['s', '5', '$'],
+  t: ['t', '7', '+'],
+  u: ['u', '|_|', 'µ'],
+  v: ['v', '\\/', '√'],
+  w: ['w', '\\/\\/', 'vv'],
+  x: ['x', '%', '*', '><'],
+  y: ['y', '¥', "'/"],
+  z: ['z', '2']
 });
 
 function removeMarks(value) {
@@ -37,7 +53,10 @@ function identityParts(value) {
 function leetPattern(part) {
   if (!/^[a-z]+$/u.test(part)) return null;
   const flexibleSeparator = '[^\\p{L}\\p{N}]*';
-  return [...part].map((character) => LEET_CLASSES[character] || escapeRegex(character)).join(flexibleSeparator);
+  return [...part].map((character) => {
+    const variants = LEET_VARIANTS[character] || [character];
+    return `(?:${variants.map(escapeRegex).join('|')})`;
+  }).join(flexibleSeparator);
 }
 
 export function validateIdentityContext(identity = {}) {
