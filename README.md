@@ -14,6 +14,11 @@
   </p>
 
   <p>
+    <a href="https://kshlb.github.io/Securepass/"><strong>🚀 Launch Web App</strong></a> •
+    <a href="https://github.com/kshlb/Securepass"><strong>💻 View Repository</strong></a>
+  </p>
+
+  <p>
     <a href="#-key-features">Features</a> •
     <a href="#-quick-start">Quick Start</a> •
     <a href="#-browser-extension">Extension</a> •
@@ -85,7 +90,7 @@ For the full threat model and data-handling details, read [Privacy and Security]
 ### Installation
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/kshlb/Securepass.git
 cd Securepass
 corepack enable
 pnpm install --frozen-lockfile
@@ -162,7 +167,7 @@ Securepass/
 
 ## ☁️ GitHub Pages deployment
 
-The included [deployment workflow](.github/workflows/deploy.yml) builds and publishes the website after a push to `main`.
+The web application is live at **[kshlb.github.io/Securepass](https://kshlb.github.io/Securepass/)**. The included [deployment workflow](.github/workflows/deploy.yml) builds and publishes the website after a push to `main`.
 
 1. Open **Settings → Pages** in the GitHub repository.
 2. Set **Source** to **GitHub Actions**.
