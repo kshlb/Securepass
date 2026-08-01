@@ -1,209 +1,198 @@
-# SecurePass — Password Security Workspace
+<div align="center">
+  <img src="public/icons/icon-128.png" width="112" alt="SecurePass shield logo">
 
-SecurePass is a privacy-first web application and Manifest V3 browser extension
-for evaluating password strength, testing security policies, generating unique
-credentials, checking known breach exposure, optionally keeping credentials in
-an encrypted local vault, and saving sanitized history under verified online
-accounts. Authentication uses Supabase; credentials and history remain local.
+  <h1>SecurePass</h1>
 
-> SecurePass provides educational estimates, not a guarantee that a password
-> is safe. Prefer unique credentials, a reputable password manager, and
-> multifactor authentication.
+  <p><strong>A privacy-first password-security web application and browser extension.</strong></p>
 
-## Features
+  <p>
+    <img src="https://img.shields.io/badge/version-1.9.4-dc2626?style=for-the-badge" alt="Version 1.9.4">
+    <img src="https://img.shields.io/badge/platform-Web%20App-0ea5e9?style=for-the-badge" alt="Web application">
+    <img src="https://img.shields.io/badge/tests-43%20passing-16a34a?style=for-the-badge" alt="43 tests passing">
+    <img src="https://img.shields.io/badge/platform-Browser%20Extension-2563eb?style=for-the-badge" alt="Browser extension">
+    <img src="https://img.shields.io/badge/license-MIT-7c3aed?style=for-the-badge" alt="MIT License">
+  </p>
 
-- Local password and passphrase strength analysis with transparent factors.
-- Basic, corporate, administrator, passphrase, and custom policy presets.
-- Default ADU helpdesk policy with first-name and last-name exclusion,
-  including leet-style substitutions for every letter and separated spelling. It
-  requires at least 10 characters, uppercase, lowercase, a number, and a
-  special character.
-- Local comparison against the first 100,000 unique normalized RockYou passwords.
-- Local batch auditing for modern Excel (`.xlsx`), Word (`.docx`), CSV, and TXT files.
-- Optional HIBP Pwned Passwords range checks using k-anonymity.
-- Cryptographically secure password and passphrase generators.
-- ADU-aware generation that rejects the student's first or last name.
-- Optional memorable-word transformation such as `magic` → `M4g!c`, followed
-  by at least eight random padding characters.
-- Verified email signup and online login.
-- An opt-in, account-scoped local password vault using AES-256-GCM encryption.
-- Vault lock/unlock controls, five-minute inactivity locking, search, secure
-  generation, and local entry management.
-- Five-minute encrypted credential handoff through QR code or a free WhatsApp
-  message containing the encrypted link and 4-digit PIN.
-- Phone receiver view with 4-digit PIN entry, local
-  decryption, copy, share, and automatic clearing.
-- Sanitized, account-scoped local history that never stores credentials or hashes.
-- Sanitized JSON and PDF exports.
-- Responsive cherry-red light, dark, and system themes.
-- Chrome and Microsoft Edge Manifest V3 extension packaging.
-- Compact toolbar popup for quick password analysis and generation, with one-click access to the full workspace.
-- Unit tests, desktop/mobile browser tests, linting, and GitHub Pages workflows.
+  <p>
+    <a href="#-key-features">Features</a> •
+    <a href="#-quick-start">Quick Start</a> •
+    <a href="#-browser-extension">Extension</a> •
+    <a href="#-privacy-and-security">Security</a> •
+    <a href="#-project-structure">Structure</a>
+  </p>
+</div>
 
-## Account model
+---
 
-Supabase Auth handles email confirmation and login sessions. SecurePass sends
-the account email, display name, and authentication
-requests to the configured Supabase project. Password analysis, generated
-credentials, sanitized history, and encrypted vault records remain in the
-current browser.
+## What is SecurePass?
 
-The vault is off by default. Activating it requires a separate password with no
-recovery path. PBKDF2-SHA-256 derives a non-exportable AES-256-GCM key, and only
-authenticated ciphertext, its salt, and initialization vector are persisted.
-The key and decrypted entries exist only in memory while unlocked. The vault
-locks on sign-out, browser reload, or after five minutes without vault activity.
+SecurePass is a password-security project delivered through **two connected interfaces**:
 
-The account can be recovered by email, but local history and vault ciphertext
-do not sync. Clearing browser storage removes that local data.
+| Interface | Purpose |
+| --- | --- |
+| **Full web application** | Provides the complete security workspace: detailed analysis, password policies, generators, file auditing, breach checks, account features, encrypted vault, credential handoff, history, and reports |
+| **Chrome and Edge extension** | Provides a compact Manifest V3 popup for fast password analysis and generation, with one-click access to the full web application |
 
-## Privacy model
+Together, the web app and extension bring practical password-security tools into one consistent experience. SecurePass can analyze password strength, validate security policies, generate passwords and passphrases, check known breach exposure, audit supported files, store credentials in an optional encrypted local vault, and create short-lived encrypted handoffs.
 
-Password analysis, strength scoring, word transformation, generation,
-common-password matching, and vault encryption happen locally. The optional
-breach check computes a SHA-1 digest in the browser because the HIBP range
-protocol requires it. Only the first five hexadecimal characters are sent;
-returned suffixes are compared locally.
+The project is designed around a simple principle: **credentials should stay on the user's device whenever possible**. Password analysis, generation, common-password matching, vault encryption, and file scanning all run locally in the browser.
 
-ADU helpdesk first and last names are used only for the active analysis or
-generation request. They are not added to local history, vault entries,
-reports, or handoff payloads.
+> [!IMPORTANT]
+> SecurePass provides educational security estimates—not a guarantee that a password is safe. Use unique credentials, multifactor authentication, and a reputable password manager.
 
-Credential handoff uses PBKDF2-SHA-256 and AES-256-GCM to encrypt the generated
-password locally. The QR code contains an HTTPS link with ciphertext in its URL
-fragment, not the plaintext password or handoff code. The receiving browser
-decrypts locally after the student enters the 4-digit PIN. The WhatsApp action
-puts the encrypted link and PIN in one message, but never the plaintext password.
+## ✨ Key features
 
-After decryption, the recipient can optionally choose **Save in SecurePass**.
-The credential remains only in page memory while the recipient creates or
-opens an account. SecurePass then guides them to activate or
-unlock the separate encrypted vault and saves the received entry
-automatically. The existing vault **Edit** action can replace the password
-later. Vault entries remain limited to that browser and device.
+| Area | Capabilities |
+| --- | --- |
+| **Password analysis** | Strength scoring, entropy estimates, pattern detection, transparent feedback, and policy validation |
+| **Security policies** | Basic, corporate, administrator, passphrase, custom, and ADU helpdesk policies |
+| **Secure generation** | Cryptographically secure passwords, memorable transformations, and passphrases |
+| **Breach awareness** | Optional HIBP Pwned Passwords checks using the k-anonymity range protocol |
+| **Local file auditing** | Batch analysis of `.xlsx`, `.docx`, `.csv`, and `.txt` files without uploading their contents |
+| **Encrypted vault** | Opt-in, account-scoped local vault protected with PBKDF2-SHA-256 and AES-256-GCM |
+| **Credential handoff** | Five-minute encrypted transfer using a QR code or shareable link with a 4-digit PIN |
+| **Privacy-safe records** | Sanitized local history plus JSON and PDF exports that exclude credentials and hashes |
+| **Browser extension** | Compact Manifest V3 popup for quick analysis and generation in Chrome and Edge |
+| **Responsive interface** | Mobile-friendly design with light, dark, and system themes |
 
-Outside an explicitly activated vault, SecurePass never stores or exports
-analyzed passwords, passphrases, generated credentials, complete hashes, hash
-fragments, or clipboard data. History stores only the date, mode, length, score,
-strength, policy result, and breach-result status. See
-[`docs/privacy.md`](docs/privacy.md) for the detailed model.
+## 🔐 Privacy and security
 
-Batch scans are local-only and never call HIBP. Candidate values are kept only
-long enough to calculate sanitized metadata, then discarded; the results show
-file location, length, score, strength, common-list status, and local policy
-status. Up to 20 files, 10 MB per file, and 10,000 candidates can be processed
-in one batch. Legacy `.xls` and `.doc` files must be saved as `.xlsx` or
-`.docx` first.
+```mermaid
+flowchart LR
+    A[Credential input] --> B[Local browser processing]
+    B --> C[Strength and policy results]
+    B --> D[Optional encrypted vault]
+    B --> E[Optional HIBP range check]
+    E --> F[5-character SHA-1 prefix only]
+```
 
-## Requirements
+- Raw passwords, generated credentials, complete hashes, and clipboard contents are not stored in normal history or reports.
+- HIBP checks send only the first five characters of a SHA-1 hash; suffix comparison happens locally.
+- The vault is disabled by default and uses a separate password with no recovery path.
+- Vault entries remain encrypted at rest and local to the current browser and device.
+- Batch scans run locally and never contact HIBP.
+- The extension does not request browsing-history, tab, or page-content access.
+
+For the full threat model and data-handling details, read [Privacy and Security](docs/privacy.md) and [Architecture](docs/architecture.md).
+
+## 🚀 Quick start
+
+### Requirements
 
 - Node.js 22 or newer
 - pnpm 11
 
-## Local development
+### Installation
 
 ```bash
+git clone <your-repository-url>
+cd Securepass
 corepack enable
 pnpm install --frozen-lockfile
+cp .env.example .env
 pnpm dev
 ```
 
-Copy `.env.example` to `.env`, add the Supabase project URL and public key,
-then open the local URL printed by Vite. See
-[`docs/ONLINE_ACCOUNTS.md`](docs/ONLINE_ACCOUNTS.md).
+Open the local URL shown by Vite. Most local security tools work without an online account; account and authentication features require Supabase configuration.
 
-## Commands
+On Windows PowerShell, create the environment file with:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Then add your Supabase project URL and public anonymous key to `.env`. See [Online Accounts Setup](docs/ONLINE_ACCOUNTS.md) for the complete configuration guide.
+
+> [!CAUTION]
+> Never commit `.env`, service-role keys, real passwords, or screenshots containing genuine credentials.
+
+## 🧰 Available commands
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm dev` | Start the development server |
-| `pnpm build` | Create the production website build |
-| `pnpm preview` | Preview the production build |
-| `pnpm lint` | Run ESLint |
-| `pnpm test` | Run unit tests |
-| `pnpm test:e2e` | Run desktop and mobile Chromium tests |
+| `pnpm dev` | Start the Vite development server |
+| `pnpm build` | Create an optimized production build |
+| `pnpm preview` | Preview the production build locally |
+| `pnpm lint` | Check the codebase with ESLint |
+| `pnpm test` | Run the Vitest unit-test suite |
+| `pnpm test:e2e` | Run desktop and mobile Playwright tests |
 | `pnpm build:extension` | Build and validate the Manifest V3 extension |
-| `pnpm update:wordlist "C:\path\to\rockyou.txt.gz"` | Rebuild the RockYou top-100k subset |
+| `pnpm validate:extension` | Validate an existing extension build |
 
-Before the first browser-test run:
+Before running browser tests for the first time:
 
 ```bash
 pnpm exec playwright install chromium
+pnpm test:e2e
 ```
 
-## Browser extension
+## 🧩 Browser extension
 
-Run `pnpm build:extension`, open `chrome://extensions` or
-`edge://extensions`, enable **Developer mode**, choose **Load unpacked**, and
-select the generated `dist` directory. Build it with the Supabase environment
-values configured. Detailed steps are in
-[`INSTALL_EXTENSION.md`](INSTALL_EXTENSION.md).
+Build the extension:
 
-Clicking the toolbar icon opens the compact SecurePass assistant. It provides
-quick Analyze and Generate tools without opening a full tab. Select **Open full
-SecurePass** for online accounts, the optional encrypted vault, detailed
-policies, batch file scanning, reports, and history.
+```bash
+pnpm build:extension
+```
 
-The extension requests no access to browsing history, tabs, or page content.
-Host access is limited to HIBP breach checks and Supabase authentication.
+Then:
 
-## GitHub Pages
+1. Open `chrome://extensions` or `edge://extensions`.
+2. Enable **Developer mode**.
+3. Select **Load unpacked**.
+4. Choose the generated `dist` directory.
 
-The included `.github/workflows/deploy.yml` workflow builds and deploys the
-site after pushes to `main`. In repository settings, configure **Pages → Build
-and deployment → Source** to **GitHub Actions**. Add the
-`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` repository secrets described
-in [`docs/ONLINE_ACCOUNTS.md`](docs/ONLINE_ACCOUNTS.md).
+The toolbar popup provides quick **Analyze** and **Generate** tools. Select **Open full SecurePass** for policies, file auditing, online accounts, history, reports, encrypted handoff, and the optional vault. Detailed instructions are available in [Extension Installation](INSTALL_EXTENSION.md).
 
-The separate test workflow runs linting, unit tests, a production build, and
-desktop/mobile Chromium tests on pushes and pull requests.
-
-## Project structure
+## 📁 Project structure
 
 ```text
-.github/workflows/       GitHub Actions checks and Pages deployment
-docs/                    Architecture and privacy documentation
-e2e/                     Playwright workflow tests
-public/                  Manifest V3 service worker, manifest, and icons
-scripts/                 Wordlist, icon, and extension validation scripts
-src/data/                Bundled RockYou subset and passphrase data
-src/modules/             Analysis, file scanning, generation, accounts, history, exports
-tests/                   Vitest unit tests
-index.html               Application shell
+Securepass/
+├── .github/workflows/     # GitHub Pages deployment
+├── docs/                  # Architecture, privacy, and account guides
+├── e2e/                   # Playwright browser tests
+├── public/                # Extension manifest, worker, and icons
+├── scripts/               # Build and validation utilities
+├── src/
+│   ├── data/              # Common-password and passphrase datasets
+│   └── modules/           # Security and application modules
+├── tests/                 # Vitest unit tests
+├── index.html             # Full application workspace
+└── popup.html             # Browser-extension popup
 ```
 
-## Security limitations
+## ☁️ GitHub Pages deployment
+
+The included [deployment workflow](.github/workflows/deploy.yml) builds and publishes the website after a push to `main`.
+
+1. Open **Settings → Pages** in the GitHub repository.
+2. Set **Source** to **GitHub Actions**.
+3. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as repository secrets if online accounts are required.
+4. Push to `main` or run the workflow manually.
+
+For stronger continuous integration, add `pnpm lint`, `pnpm test`, and Playwright testing to a pull-request workflow before accepting contributions.
+
+## ⚠️ Security limitations
 
 - Online authentication does not synchronize local history or vault entries.
-- Production verification emails require a reliable SMTP provider.
-- The local vault protects persisted data, but cannot protect secrets while
-  unlocked from malware or someone controlling the device or browser profile.
 - A forgotten vault password cannot be recovered or reset.
-- Secure handoff requires a published HTTPS copy of SecurePass that the
-  student's phone can open.
-- Loopback HTTP addresses are accepted only for same-computer development
-  previews and cannot be scanned from another device.
-- Handoff expiry is enforced by the receiving application, but screenshots,
-  copied links, recipient sharing, or a compromised device remain outside
-  SecurePass's control.
-- A 4-digit handoff PIN has only 10,000 possibilities and is intended for a
-  short, in-person five-minute transfer. The WhatsApp action sends the PIN and
-  encrypted link together for convenience, so anyone who can read that message
-  can open the handoff before it expires.
-- SecurePass cannot silently save a password for another website. The student
-  must copy it into the correct service and approve saving it in their phone's
-  password manager.
+- The vault cannot protect secrets while unlocked from malware or someone controlling the browser profile.
+- The 4-digit handoff PIN is intended only for a short, in-person, five-minute transfer.
+- Sending the handoff link and PIN together gives anyone with access to that message the ability to open it before expiry.
 - Strength, entropy, and guessing-time values are estimates.
-- Familiar words remain more predictable even after character substitutions.
-- HIBP and the bundled list cannot cover every leaked or weak credential.
-- Batch results do not include online breach exposure; they use only local rules and the bundled list.
-- Only modern unencrypted XLSX and DOCX documents are supported; password-protected files cannot be opened.
-- SHA-1 is used only for HIBP protocol compatibility, never password storage.
-- Malware, other extensions, clipboard tools, and device telemetry are outside the application's control.
+- HIBP and the bundled password list cannot cover every compromised or weak credential.
+- Legacy `.xls` and `.doc` files and password-protected Office documents are not supported.
+- SHA-1 is used only for HIBP protocol compatibility—not for password storage.
 
-Use SecurePass only with credentials you own or are authorized to assess.
+Use SecurePass only with credentials you own or are authorized to assess. Security issues should be reported according to [SECURITY.md](SECURITY.md).
 
-## License
+## 🤝 Contributing
 
-SecurePass is available under the MIT License. Third-party data and dependency
-attribution is documented in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+Contributions, accessibility improvements, documentation fixes, and security-minded reviews are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
+## 📄 License and acknowledgements
+
+SecurePass is available under the [MIT License](LICENSE). Third-party software and dataset attribution is documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+<div align="center">
+  <strong>Built collaboratively with privacy, usability, and practical cybersecurity education in mind.</strong>
+</div>
